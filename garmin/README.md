@@ -115,6 +115,22 @@ Das Feld ist trotzdem installiert.
   (unbestätigte Fehlerberichte anderer Entwickler). Das Log zeigt, ob das hier zutrifft.
 - Ob sich der Text «Unknown Ble» ändern lässt, ist **nicht bekannt**.
 
+## Zweiter Test auf der Fenix 8 (19.12.2026, mit Log)
+
+- Das Log funktioniert: Die Uhr schreibt in `GARMIN\APPS\LOGS\OSMOLINK.TXT`.
+- Das Feld läuft erst, wenn die Aktivität gestartet ist (Beobachtung des Nutzers).
+- Der Rückruf «Profil angemeldet» kommt auf der Uhr nach 1 Sekunde (Status 0). Der Scan startet.
+- Die Uhr liefert Werbedaten **nicht leer**: Rohdaten, Hersteller-Daten und Dienste sind da.
+  Namen fehlen bei Geräten, deren Name der PC nur im aktiven Scan sieht (**Annahme:** Die Uhr
+  liefert die Scan-Antwort nicht mit).
+- In gut 4 Minuten: 164 Ergebnisse, 6 verschiedene Geräte, **die Kamera war nicht dabei**
+  (kein Paket mit Hersteller 0x08AA). Die 6 Geräte: Govee-Lampe, ein Gerät mit Dienst FDF7,
+  ein Garmin-Gerät (Hersteller 0x0087), zwei weitere Geräte mit Namen (eines mit Dienst FF09),
+  ein Samsung-Gerät.
+- Ein PC-Scan kurz danach sah die Kamera ebenfalls nicht. Ob sie während des Uhren-Tests
+  geworben hat, ist darum **offen**. Nächster Schritt: PC-Scan und Uhren-Test gleichzeitig.
+- Nach ca. 4 Minuten kamen keine neuen Scan-Ergebnisse mehr (Zähler blieb bei 164). Grund **offen**.
+
 ## Was das Datenfeld tun soll (noch ungetestet)
 
 - Sucht die Kamera, verbindet und meldet sich an. Bei der ersten Kopplung zeigt die
