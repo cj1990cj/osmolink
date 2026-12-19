@@ -10,32 +10,35 @@ import Toybox.Lang;
 import Toybox.StringUtil;
 import Toybox.Test;
 
-// Wandelt einen Hex-Text ("AA1B00...") in Bytes um.
+// Hilfsfunktionen. Sie stehen in einem eigenen Modul mit (:test): So sind sie
+// nur im Test-Bau enthalten und gelten selbst nicht als Test.
 (:test)
-function hexZuBytes(text as String) as ByteArray {
-    return StringUtil.convertEncodedString(text, {
-        :fromRepresentation => StringUtil.REPRESENTATION_STRING_HEX,
-        :toRepresentation => StringUtil.REPRESENTATION_BYTE_ARRAY
-    }) as ByteArray;
-}
-
-(:test)
-function gleich(a as ByteArray, b as ByteArray) as Boolean {
-    if (a.size() != b.size()) {
-        return false;
+module TestHilfe {
+    // Wandelt einen Hex-Text ("AA1B00...") in Bytes um.
+    function hexZuBytes(text as String) as ByteArray {
+        return StringUtil.convertEncodedString(text, {
+            :fromRepresentation => StringUtil.REPRESENTATION_STRING_HEX,
+            :toRepresentation => StringUtil.REPRESENTATION_BYTE_ARRAY
+        }) as ByteArray;
     }
-    for (var i = 0; i < a.size(); i++) {
-        if (a[i] != b[i]) {
+
+    function gleich(a as ByteArray, b as ByteArray) as Boolean {
+        if (a.size() != b.size()) {
             return false;
         }
+        for (var i = 0; i < a.size(); i++) {
+            if (a[i] != b[i]) {
+                return false;
+            }
+        }
+        return true;
     }
-    return true;
 }
 
 // Beispiel aus der DJI-Doku: Modus «Hyperlapse» (protocol_data_segment.md Zeile 165)
 (:test)
 function testPruefsummenDoku(logger as Test.Logger) as Boolean {
-    var p = hexZuBytes("AA1B000100000000050057EE1D04000033FF0A01473936F4FAE1D0");
+    var p = TestHilfe.hexZuBytes("AA1B000100000000050057EE1D04000033FF0A01473936F4FAE1D0");
     var c16 = Dji.crc16(p, 0, 10);
     var c32 = Dji.crc32(p, 0, p.size() - 4);
     logger.debug("crc16=" + c16.format("%04X") + " crc32=" + c32.format("%08X"));
@@ -45,9 +48,9 @@ function testPruefsummenDoku(logger as Test.Logger) as Boolean {
 // Paket bauen: muss Byte für Byte dem Beispiel der DJI-Doku entsprechen
 (:test)
 function testPaketWieDoku(logger as Test.Logger) as Boolean {
-    var soll = hexZuBytes("AA1B000100000000050057EE1D04000033FF0A01473936F4FAE1D0");
-    var nutz = hexZuBytes("000033FF0A01473936");
-    return gleich(Dji.paket(0x1D, 0x04, Dji.CMD_ANTWORT_MOEGLICH, nutz, 5), soll);
+    var soll = TestHilfe.hexZuBytes("AA1B000100000000050057EE1D04000033FF0A01473936F4FAE1D0");
+    var nutz = TestHilfe.hexZuBytes("000033FF0A01473936");
+    return TestHilfe.gleich(Dji.paket(0x1D, 0x04, Dji.CMD_ANTWORT_MOEGLICH, nutz, 5), soll);
 }
 
 // Verbindungsanfrage: erste Zeile aus connect_cmd_frame.txt der DJI-Demo
@@ -55,19 +58,19 @@ function testPaketWieDoku(logger as Test.Logger) as Boolean {
 // dasselbe Paket liefern.
 (:test)
 function testVerbindungsanfrage(logger as Test.Logger) as Boolean {
-    var soll = hexZuBytes("AA330002000000000100982F00197856341206383456789ABC0000000000000000"
+    var soll = TestHilfe.hexZuBytes("AA330002000000000100982F00197856341206383456789ABC0000000000000000"
         + "0000000000000000FE1F00000000796C667C");
     var p = Dji.paket(0x00, 0x19, Dji.CMD_ANTWORT_PFLICHT, Dji.nutzdatenVerbinden(0, 0x1FFE), 1);
-    return p.size() == 51 && gleich(p, soll);
+    return p.size() == 51 && TestHilfe.gleich(p, soll);
 }
 
 // GPS-Paket aus test/test_gps.c der DJI-Demo: Nutzdaten neu verpacken
 (:test)
 function testGpsPaket(logger as Test.Logger) as Boolean {
-    var soll = hexZuBytes("AA420000000000000300D2DD00174F0035018AA50200BCB2E943A34F750DB96D"
+    var soll = TestHilfe.hexZuBytes("AA420000000000000300D2DD00174F0035018AA50200BCB2E943A34F750DB96D"
         + "0000DE5824418D9AC54100000000E8030000E80300000A0000000E00000063B5D131");
     var p = Dji.paket(0x00, 0x17, Dji.CMD_OHNE_ANTWORT, soll.slice(14, 62), 3);
-    return p.size() == 66 && gleich(p, soll);
+    return p.size() == 66 && TestHilfe.gleich(p, soll);
 }
 
 // GPS-Nutzdaten: gleiche Werte wie in test_gps_hin_und_zurueck (Python)
@@ -92,8 +95,8 @@ function testKleinePakete(logger as Test.Logger) as Boolean {
     var start = Dji.nutzdatenAufnahme(true);
     var stopp = Dji.nutzdatenAufnahme(false);
     // Start-Paket mit SEQ 1 wie in docs/protokoll-zusammenfassung.md
-    var soll = hexZuBytes("AA1B0001000000000100552E1D030000FF330000000000273EC9A3");
+    var soll = TestHilfe.hexZuBytes("AA1B0001000000000100552E1D030000FF330000000000273EC9A3");
     return start.size() == 9 && start[4] == 0 && stopp[4] == 1
-        && gleich(Dji.paket(0x1D, 0x03, Dji.CMD_ANTWORT_MOEGLICH, start, 1), soll)
-        && gleich(Dji.nutzdatenStatusAbo(3), hexZuBytes("031400000000"));
+        && TestHilfe.gleich(Dji.paket(0x1D, 0x03, Dji.CMD_ANTWORT_MOEGLICH, start, 1), soll)
+        && TestHilfe.gleich(Dji.nutzdatenStatusAbo(3), TestHilfe.hexZuBytes("031400000000"));
 }

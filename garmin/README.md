@@ -1,9 +1,9 @@
 # garmin – Connect-IQ-Datenfeld «OsmoLink»
 
-**Stand 19.12.2026: Der Code ist geschrieben, aber noch NICHT gebaut und NICHT getestet.**
-Grund: Das Connect IQ SDK fehlt auf dem PC. Die Geräte-Dateien (Fenix 8, Edge 1050)
-gibt Garmin nur nach Anmeldung mit einem Garmin-Konto heraus. Das musst du selbst tun
-(Schritte unten, ca. 10 Minuten).
+**Stand 19.12.2026 (Tag `phase-2-prototyp`):** Das SDK 9.3.1 ist installiert. Das Datenfeld
+**baut** für `fenix8solar51mm` (Fenix 8 Solar 51 mm) und `edge1050` (Edge 1050). Die 6 Tests
+laufen im Simulator ohne Fehler. Im Simulator zeigt das Feld «Suche Kamera».
+**Noch NICHT getestet:** auf der echten Uhr, auf dem Edge und mit der Kamera.
 
 | Ordner / Datei | Inhalt |
 |---|---|
@@ -13,7 +13,7 @@ gibt Garmin nur nach Anmeldung mit einem Garmin-Konto heraus. Das musst du selbs
 | `datenfeld/source/OsmoFeld.mc` | Anzeige, GPS-Paket, Start/Stopp mit der Aktivität, Warnung |
 | `datenfeld/source/DjiTest.mc` | Tests mit den Paketen aus der DJI-Demo (laufen im Simulator) |
 | `datenfeld/manifest.xml` | Geräte-Liste und Berechtigung Bluetooth |
-| `bauen.bat` | Baut das Datenfeld für ein Gerät (noch nicht ausprobiert) |
+| `bauen.bat` | Baut das Datenfeld für ein Gerät |
 
 Der Ordner `shared` ist vom Datenfeld getrennt. Eine spätere eigene Geräte-App
 (Fernbedienung ohne Aktivität) kann ihn unverändert mitbenutzen: Sie ruft `tick()`
@@ -32,7 +32,7 @@ Bitte den Ordner `.osmolink` sichern (z. B. USB-Stick). Dort liegt auch der Schl
 der Handy-App. Geht der Schlüssel verloren, kann eine spätere Version die installierte
 App nicht mehr ersetzen.
 
-## Einmalig: Connect IQ SDK installieren (das musst du selbst tun)
+## Einmalig: Connect IQ SDK installieren (erledigt am 19.12.2026)
 
 Dafür brauchst du ein Garmin-Konto (dasselbe wie für Garmin Connect geht).
 
@@ -52,18 +52,29 @@ die App für beide Geräte, behebt die Fehler und testet im Simulator.
 Nicht nötig, aber praktisch: In Visual Studio Code die Erweiterung «Monkey C» von
 Garmin installieren. Damit lässt sich der Simulator starten.
 
-## Bauen (erst nach der Installation)
+## Bauen
 
 ```
-garmin\bauen.bat fenix847mm
+garmin\bauen.bat fenix8solar51mm
 garmin\bauen.bat edge1050
 ```
 
-Ergebnis: `garmin\bin\<Gerät>\OSMOLINK.PRG`. Die Geräte-IDs stehen in
-`datenfeld/manifest.xml`. Sie sind noch **nicht** gegen das SDK geprüft
-(`edge1050` ist eine Annahme).
+Ergebnis: `garmin\bin\<Gerät>\OSMOLINK.PRG`. Der Ordner `bin` ist nicht im Repository.
+Die Geräte-IDs stehen in `datenfeld/manifest.xml` und sind gegen das SDK 9.3.1 geprüft.
 
-## Auf das Gerät bringen (erst wenn es baut)
+| Gerät | ID | Anzeige | Speicher für Datenfelder | Grösse der .PRG |
+|---|---|---|---|---|
+| Fenix 8 Solar 51 mm | `fenix8solar51mm` | 280 × 280, MIP | 128 KB | ca. 16 KB |
+| Edge 1050 | `edge1050` | 480 × 800 | 128 KB | ca. 28 KB |
+
+Die Grösse der Datei ist nicht der Speicherbedarf im Betrieb. Der ist noch **nicht gemessen**.
+
+Tests im Simulator: Simulator starten, mit `monkeyc ... -t` bauen, dann
+`monkeydo <Datei> fenix8solar51mm /t`. Im Testlauf erscheint «OSMO Fehler: BLE Profil».
+Im normalen Lauf erscheint die Meldung nicht (**Annahme:** Der Testlauf meldet das
+Bluetooth-Profil mehrmals an).
+
+## Auf das Gerät bringen
 
 1. Uhr oder Edge per USB anschliessen.
 2. `OSMOLINK.PRG` in den Ordner `GARMIN\APPS` des Geräts kopieren. Den Namen nicht

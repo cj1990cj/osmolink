@@ -6,8 +6,8 @@ Stand: 19.12.2026
 
 | Was | Stand |
 |---|---|
-| Connect IQ SDK | **fehlt** (kein Ordner `%APPDATA%\Garmin\ConnectIQ`). Installation braucht eine Anmeldung, siehe Abschnitt 6. |
-| Geräte-Dateien Fenix 8 / Edge 1050 | **fehlen** (kommen mit dem SDK Manager) |
+| Connect IQ SDK | **9.3.1**, vom Nutzer installiert (Stand am Abend des 19.12.2026) |
+| Geräte-Dateien Fenix 8 / Edge 1050 | vorhanden (`fenix8solar51mm`, `edge1050`) |
 | Java | vorhanden (OpenJDK 17) |
 | Visual Studio Code | vorhanden, Garmin-Erweiterung «Monkey C» fehlt |
 | developer_key | RSA 4096 Bit, liegt **ausserhalb** des Repositorys: `C:\Users\<Name>\.osmolink\garmin_developer_key.der` (und `.pem`) |
@@ -67,10 +67,11 @@ wird. Wir haben **keinen Code kopiert**, nur die Lösungswege übernommen (unten
    Stücken oder abgeschnitten). Für die Anmeldung brauchen wir die 51-Byte-Anfrage der
    Kamera vollständig. Die Referenz setzt Stücke zusammen und funktioniert laut README auf
    dem Forerunner 255. Bei abgeschnittenen Meldungen scheitert die Anmeldung («Fehler Anmeldung»).
-2. **Speicher:** Speicherlimit für Datenfelder auf Fenix 8 und Edge 1050 noch nicht
-   nachgesehen (steht in den Geräte-Dateien des SDK).
-3. **Edge 1050:** Geräte-ID `edge1050` ist eine **Annahme**, bis das SDK installiert ist.
-4. **Noch nichts gebaut:** Der Code in `garmin/` wurde ohne Compiler geschrieben.
+2. **Speicher:** Limit für Datenfelder laut SDK: 128 KB auf Fenix 8 Solar 51 mm und auf
+   Edge 1050. Der Bedarf im Betrieb ist noch **nicht gemessen**.
+3. **Edge 1050:** Geräte-ID `edge1050` ist bestätigt (SDK 9.3.1).
+4. **Gebaut, aber nicht am Gerät getestet:** Das Datenfeld baut für beide Geräte, die
+   6 Tests laufen im Simulator. Bluetooth lässt sich im Simulator nicht mit der Kamera prüfen.
 
 ## 5. Ergänzungen (19.12.2026)
 

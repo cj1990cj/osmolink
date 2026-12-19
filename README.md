@@ -26,7 +26,7 @@ Dazu gehört die Android-App «OsmoLink Phone» (eigenes Repository `osmolink-ph
 3. Connect-IQ-App (Datenfeld)
 4. Test und Feinschliff
 
-Am Ende jeder Phase gibt es einen Git-Tag (z. B. `phase-1-fertig`).
+Am Ende jeder Phase gibt es einen Git-Tag (z. B. `phase-1-doku`, `phase-2-prototyp`).
 
 ## Was nicht ins Repository gehört
 
