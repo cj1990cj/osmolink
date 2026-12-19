@@ -20,11 +20,21 @@ class OsmoLinkApp extends Application.AppBase {
 
     // Wird aufgerufen, wenn das Datenfeld geladen wird (Aktivität geöffnet)
     function onStart(state) {
+        // Eigenschaft «demo» = 1: nur für Bildschirmfotos im Simulator (kein Bluetooth)
+        if (Einstellung.lies("demo", 0) == 1) {
+            mKamera.demoEin();
+            return;
+        }
         mKamera.start();
     }
 
     function onStop(state) {
         mKamera.stopp();
+    }
+
+    // Einstellungen direkt auf dem Gerät (bei den Connect-IQ-Feldern)
+    function getSettingsView() {
+        return [new EinstellMenu(), new EinstellDelegate()];
     }
 
     function getInitialView() {

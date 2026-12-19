@@ -1,0 +1,15 @@
+<settings>
+    <setting propertyKey="@Properties.modus" title="@Strings.ModusTitel">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.ModusAktivitaet</listEntry>
+            <listEntry value="1">@Strings.ModusTempo</listEntry>
+            <listEntry value="2">@Strings.ModusNurVerbinden</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.startKmh" title="@Strings.StartKmhTitel">
+        <settingConfig type="numeric" min="3" max="60"/>
+    </setting>
+    <setting propertyKey="@Properties.stoppSek" title="@Strings.StoppSekTitel">
+        <settingConfig type="numeric" min="10" max="600"/>
+    </setting>
+</settings>

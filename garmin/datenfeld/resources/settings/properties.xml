@@ -1,0 +1,10 @@
+<properties>
+    <!-- Aufnahme-Modus: 0 = mit AktivitÃ¤t, 1 = automatisch nach Tempo, 2 = nur verbinden (GPS) -->
+    <property id="modus" type="number">2</property>
+    <!-- Automatisch nach Tempo: Start ab so vielen km/h -->
+    <property id="startKmh" type="number">8</property>
+    <!-- Automatisch nach Tempo: Stopp nach so vielen Sekunden unter 3 km/h -->
+    <property id="stoppSek" type="number">60</property>
+    <!-- 1 = Demo fÃ¼r Bildschirmfotos im Simulator (kein Bluetooth). Im Normalfall 0. -->
+    <property id="demo" type="number">0</property>
+</properties>

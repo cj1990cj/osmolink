@@ -1,3 +1,9 @@
 <strings>
     <string id="AppName">OsmoLink</string>
+    <string id="ModusTitel">Aufnahme</string>
+    <string id="ModusAktivitaet">Mit Aktivität</string>
+    <string id="ModusTempo">Automatisch nach Tempo</string>
+    <string id="ModusNurVerbinden">Nur verbinden (GPS)</string>
+    <string id="StartKmhTitel">Auto: Start ab (km/h)</string>
+    <string id="StoppSekTitel">Auto: Stopp nach Stillstand (s)</string>
 </strings>

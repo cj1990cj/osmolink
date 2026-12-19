@@ -100,3 +100,25 @@ function testKleinePakete(logger as Test.Logger) as Boolean {
         && TestHilfe.gleich(Dji.paket(0x1D, 0x03, Dji.CMD_ANTWORT_MOEGLICH, start, 1), soll)
         && TestHilfe.gleich(Dji.nutzdatenStatusAbo(3), TestHilfe.hexZuBytes("031400000000"));
 }
+
+// Modus «Automatisch nach Tempo»: Start ab 8 km/h, Stopp nach 60 s unter 3 km/h
+(:test)
+function testAutoTempo(logger as Test.Logger) as Boolean {
+    var a = new AutoTempo();
+    var ok = true;
+    ok = ok && !a.schritt(0.0, 0, 8, 60);          // steht: keine Aufnahme
+    ok = ok && !a.schritt(7.9, 1000, 8, 60);       // knapp darunter
+    ok = ok && a.schritt(8.0, 2000, 8, 60);        // Schwelle erreicht: Start
+    ok = ok && a.schritt(5.0, 3000, 8, 60);        // langsamer, aber kein Stillstand
+    ok = ok && a.schritt(1.0, 10000, 8, 60);       // Stillstand beginnt
+    ok = ok && a.schritt(1.0, 69000, 8, 60);       // 59 s: läuft noch
+    ok = ok && a.schritt(4.0, 69500, 8, 60);       // kurz bewegt: Zähler beginnt neu
+    ok = ok && a.schritt(0.0, 70000, 8, 60);
+    ok = ok && a.schritt(0.0, 129000, 8, 60);      // 59 s seit 70000
+    ok = ok && !a.schritt(0.0, 130000, 8, 60);     // 60 s: Stopp
+    ok = ok && !a.schritt(5.0, 131000, 8, 60);     // unter der Start-Schwelle
+    ok = ok && a.schritt(12.0, 132000, 8, 60);     // wieder Start
+    a.zuruecksetzen();
+    ok = ok && !a.schritt(5.0, 133000, 8, 60);
+    return ok;
+}

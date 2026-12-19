@@ -92,6 +92,7 @@ class Kamera {
     var mCode = 0;                 // Code, den die Kamera evtl. anzeigt
     var mFehlerText = "";
     var mAkku = null;              // Akku der Kamera in %, null = unbekannt
+    var mRestSek = null;           // restliche Aufnahmezeit laut Kamera in Sekunden, null = unbekannt
     var mAnmeldeStart = 0;         // Beginn der Anmeldung (System.getTimer)
     var mRecFehler = false;        // Start/Stopp wurde mehrmals nicht bestätigt
 
@@ -168,6 +169,31 @@ class Kamera {
         return "Scan: " + mGesehen + " / " + mGeloggt.size() + " Ger." + mBondInfo;
     }
 
+    // Demo für den Simulator (Bildschirmfotos der Layouts ohne Kamera):
+    // wechselt alle 8 Sekunden zwischen «Bereit», «REC» und «Suche Kamera».
+    hidden var mDemo = false;
+
+    function demoEin() {
+        mDemo = true;
+        mZustand = Z_BEREIT;
+    }
+
+    hidden function demoTick() {
+        var phase = (System.getTimer() / 8000) % 3;
+        mAkku = 78;
+        mRestSek = 5400;
+        mStatusZeit = System.getTimer();
+        mStatusSekunden = 83;
+        if (phase == 2) {
+            mZustand = Z_SUCHE;
+            mScanAktiv = true;
+            mGesehen = 42;
+        } else {
+            mZustand = Z_BEREIT;
+            mStatusRec = (phase == 1);
+        }
+    }
+
     function start() {
         if (mZustand != Z_AUS) {
             return;
@@ -198,6 +224,7 @@ class Kamera {
     }
 
     function stopp() {
+        log("Stopp (Datenfeld beendet)");
         scanAus();
         trennen();
         mZustand = Z_AUS;
@@ -211,6 +238,15 @@ class Kamera {
             mRecFehler = false;
             mRecNaechster = 0;
         }
+    }
+
+    // Beendet eine laufende Aufnahme auf jeden Fall, auch wenn sie von Hand
+    // an der Kamera gestartet wurde (für «Aktivität gestoppt»).
+    function stoppErzwingen() {
+        if (nimmtAuf() == true) {
+            mHabenGestartet = true;
+        }
+        setzeSoll(false);
     }
 
     function istBereit() {
@@ -253,6 +289,9 @@ class Kamera {
     // Sendet ein GPS-Paket (48 Bytes Nutzdaten). Ist die Warteschlange nicht
     // leer, wird es weggelassen, damit sich nichts aufstaut.
     function sendeGps(nutzdaten) {
+        if (mDemo) {
+            return true;
+        }
         if (mZustand != Z_BEREIT || mAktuell != null || mSchlange.size() > 0) {
             return false;
         }
@@ -263,6 +302,10 @@ class Kamera {
     // Muss etwa 1 Mal pro Sekunde aufgerufen werden.
     function tick() {
         var jetzt = System.getTimer();
+        if (mDemo) {
+            demoTick();
+            return;
+        }
 
         // Schutz: Rückruf eines Schreibvorgangs blieb aus
         if (mBeschaeftigt && jetzt - mSeitWann > 3000) {
@@ -337,7 +380,7 @@ class Kamera {
     }
 
     // Bytes als Hex-Text (höchstens «max» Bytes), fürs Log.
-    hidden function hex(daten as ByteArray or Null, max as Number) as String {
+    function hex(daten as ByteArray or Null, max as Number) as String {
         if (daten == null) {
             return "-";
         }
@@ -649,6 +692,7 @@ class Kamera {
         mIst = null;
         mStatusZeit = null;
         mAkku = null;
+        mRestSek = null;
         mStatusModus = 1;
         mStatusOhneAntwort = 0;
     }
@@ -828,6 +872,8 @@ class Kamera {
             mStatusRec = (st == 0x03 || st == 0x05);
             mStatusSekunden = mPuffer[d + 5] | (mPuffer[d + 6] << 8);
             mAkku = mPuffer[d + 37];
+            // [23-26] restliche Aufnahmezeit in Sekunden
+            mRestSek = mPuffer[d + 23] | (mPuffer[d + 24] << 8) | (mPuffer[d + 25] << 16) | ((mPuffer[d + 26] & 0x7F) << 24);
             mStatusZeit = System.getTimer();
             mStatusOhneAntwort = 0;
         }

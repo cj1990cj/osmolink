@@ -158,3 +158,56 @@ Das Feld ist trotzdem installiert.
   10 Sekunden läuft und die Kamera nicht aufnimmt.
 
 Hintergründe, Entscheidungen und Risiken: `docs/garmin-notizen.md`.
+
+## Vierter Test (Durchbruch) und Aufnahme-Modi
+
+**Was im Log stand (Fenix 8, nach Neustart von Uhr und Kamera):**
+
+- `Gekoppelte Geraete: 0` – die Kamera war **nicht** gekoppelt (K0). Sie wurde ganz
+  normal im Scan gefunden (Grund «Hersteller», Signal −54), danach verbunden,
+  angemeldet und die Aufnahme gestartet.
+- Anders als bei den Tests davor war nur der Neustart von Uhr und Kamera.
+  Welcher der beiden Neustarts geholfen hat, ist **nicht bekannt**.
+- Absturz: In `CIQ_LOG.YML` steht kein Eintrag zu OsmoLink (nur ein alter Fehler
+  von «UV Index»). Das Feld wurde aber 4 s nach dem ersten Verbindungsversuch neu
+  geladen. Ob das ein Absturz oder ein normales Neuladen war, zeigt das Log nicht.
+  Neu schreibt das Feld beim Beenden «Stopp (Datenfeld beendet)» ins Log: Fehlt
+  diese Zeile vor einem neuen «Start», war es ein Absturz.
+
+**Aufnahme-Modi** (Verbinden geschieht immer automatisch):
+
+| Modus | Verhalten |
+|---|---|
+| Nur verbinden (GPS) – Standard | Aufnahme an der Kamera selbst starten. |
+| Mit Aktivität | Aufnahme läuft mit der Aktivität. Nur hier gibt es die Warnung «KEINE AUFNAHME». |
+| Automatisch nach Tempo | Start ab 8 km/h, Stopp nach 60 s unter 3 km/h (beides einstellbar). |
+
+In jedem Modus: GPS wird gesendet, sobald die Kamera verbunden ist. Stoppt die
+Aktivität, endet eine laufende Aufnahme. Start und Stopp der Aufnahme vibrieren kurz
+(Edge: Ton). Die Warnung «KAMERA WEG» kommt, wenn die Verbindung während der
+Aktivität länger als 10 s fehlt.
+
+**Antippen geht nicht:** Ein Datenfeld bekommt von Garmin keine Tasten und kein
+Antippen (in der SDK-Doku zu `WatchUi.DataField` gibt es nichts dazu). Darum gibt
+es keinen Modus «Antippen». Die Runden-Taste wurde verworfen, weil sie Runden in
+der Aktivität erzeugt.
+
+**Einstellung finden:** Auf dem Gerät bei den Connect-IQ-Feldern (Einstellungen des
+Felds «OsmoLink»). Ein Druck auf eine Zeile schaltet zum nächsten Wert. Der genaue
+Menüweg auf der Fenix 8 ist **nicht geprüft**. In der Connect-IQ-App am Handy
+erscheinen Einstellungen nur für Felder aus dem Store, nicht für eine von Hand
+kopierte Datei (Annahme, nicht geprüft).
+
+**Anzeige:** Kleines Feld (Fenix 8 immer, Edge ab ca. 3 Feldern): Zustand und Akku.
+Grosses Feld (Breite und Höhe ab 300 Punkten): dazu Restzeit Speicher, «GPS an
+Kamera» mit Haken oder Kreuz und der Modus. Bilder aus dem Simulator:
+`docs/garmin-fenix-1feld.png`, `-2felder.png`, `docs/garmin-edge-1feld.png`,
+`-2felder.png`, `-4felder.png`. Die roten Warn-Anzeigen sind im Simulator nicht
+geprüft.
+
+**GPS prüfen:** Im Log steht alle 30 s eine Zeile `GPS gueltig=… guete=… gesendet=…`
+mit Position, Tempo, Höhe und dem Paket als Hex (lesbar mit `gps_lesen` in
+`tools/dji_protocol.py`). Lücken über 10 s werden gemeldet. «GPS an Kamera ✓» heisst
+nur: Die Uhr sendet. Die Status-Meldung der Kamera hat laut Doku **kein** Feld, das
+den GPS-Empfang bestätigt. Das Abspielen einer Fahrt im Simulator
+(Simulation → Activity Data) liess sich nicht automatisch starten und ist offen.
