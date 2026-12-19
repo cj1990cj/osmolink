@@ -1,0 +1,6 @@
+# OsmoLink Datenfeld
+project.manifest = manifest.xml
+# Eigener Code + gemeinsamer Teil (Protokoll und Bluetooth), den später auch
+# eine eigene Geräte-App benutzen kann.
+base.sourcePath = source;../shared/source
+base.resourcePath = resources
