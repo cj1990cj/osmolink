@@ -196,6 +196,7 @@ class OsmoFeld extends WatchUi.DataField {
             zeile2 = mKamera.mFehlerText;
         } else {
             zeile1 = "Suche Kamera";
+            zeile2 = mKamera.diagnose();
         }
 
         // Warnung: Aktivität läuft, Kamera nimmt nicht auf.
@@ -203,7 +204,8 @@ class OsmoFeld extends WatchUi.DataField {
         if (mWarnung && zustand != Z_ANMELDUNG) {
             hintergrund = Graphics.COLOR_RED;
             schrift = Graphics.COLOR_WHITE;
-            zeile2 = zeile1;
+            // Zustand und Einzelheit bleiben lesbar (wichtig für die Fehlersuche)
+            zeile2 = (zeile2.length() > 0) ? (zeile1 + ": " + zeile2) : zeile1;
             zeile1 = "KEINE AUFNAHME";
             punkt = false;
         }

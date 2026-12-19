@@ -90,9 +90,30 @@ Stürzt das Feld ab, steht der Grund im Ordner `GARMIN\APPS\LOGS` auf dem Gerät
 Datei, die mit `CIQ_LOG` beginnt (**Annahme**, am Gerät noch nicht nachgesehen; die Referenz
 nennt `CIQ_LOG.YML`).
 
-Eigene Meldungen des Felds («OSMO Start», «OSMO Fehler: …»): Dafür im Ordner
-`GARMIN\APPS\LOGS` eine leere Textdatei `OSMOLINK.TXT` anlegen. Das Gerät schreibt die
-Meldungen dann dort hinein (**Annahme**, nicht ausprobiert).
+Eigene Meldungen des Felds (Zeilen mit «OSMO …»: Start, Scan, jedes gefundene Gerät,
+Verbindung, Fehler): Dafür muss im Ordner `GARMIN\APPS\LOGS` die Datei `OSMOLINK.TXT`
+liegen. Achtung: Windows blendet Endungen aus. Eine im Explorer angelegte «OSMOLINK.TXT»
+heisst in Wahrheit `OSMOLINK.TXT.txt` und bleibt leer (so passiert am 19.12.2026).
+Dass die Uhr in die richtig benannte Datei schreibt, ist noch **nicht bestätigt**.
+
+Die Uhr zeigt die Datei `OSMOLINK.PRG` nach dem Laden nicht mehr im Ordner `APPS` an.
+Das Feld ist trotzdem installiert.
+
+## Erster Test auf der Fenix 8 Solar 51 mm (19.12.2026): Kamera nicht gefunden
+
+- Die Uhr fragte «Unknown Ble wird eine offene Verbindung verwenden». Danach nur
+  «Suche Kamera» oder «KEINE AUFNAHME». Ursache noch **offen**, es gab kein Log.
+- Im Simulator kam der Rückruf «Profil angemeldet» nie. Der Code wartete darauf bis zu
+  10 Minuten, bevor er scannte. Ob das auf der Uhr auch so war, ist **nicht bekannt**.
+  Jetzt scannt das Feld nach 5 Sekunden auch ohne Rückruf.
+- Erkennung breiter: Name enthält «OSMO», oder Hersteller 0x08AA, oder Dienst FFF0, oder
+  dasselbe aus den Rohdaten gelesen. Die Referenz sucht den Namen «Osmo» (mit Kleinbuchstaben,
+  passt nicht auf «OSMO360») oder dieselben Hersteller-Daten wie wir bisher.
+  Risiko: Auch ein fremdes Gerät mit Dienst FFF0 würde als Kamera gelten.
+- Unter «Suche Kamera» steht jetzt z. B. «Scan: 42 / 7 Ger.» (Scan-Ergebnisse / verschiedene Geräte).
+- Im Garmin-Forum gibt es Berichte, dass die Fenix 8 Werbedaten leer liefert
+  (unbestätigte Fehlerberichte anderer Entwickler). Das Log zeigt, ob das hier zutrifft.
+- Ob sich der Text «Unknown Ble» ändern lässt, ist **nicht bekannt**.
 
 ## Was das Datenfeld tun soll (noch ungetestet)
 

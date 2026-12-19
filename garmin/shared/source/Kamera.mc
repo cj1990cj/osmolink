@@ -59,6 +59,10 @@ class KameraDelegate extends BluetoothLowEnergy.BleDelegate {
         mKamera.beiProfil(status);
     }
 
+    function onScanStateChange(zustand, status) {
+        mKamera.beiScanZustand(zustand, status);
+    }
+
     function onScanResults(ergebnisse) {
         mKamera.beiScan(ergebnisse);
     }
@@ -76,6 +80,7 @@ class KameraDelegate extends BluetoothLowEnergy.BleDelegate {
     }
 
     function onDescriptorWrite(descriptor, status) {
+        mKamera.log("Notify eingeschaltet, Status " + status);
         mKamera.beiGeschrieben();
     }
 }
@@ -99,6 +104,12 @@ class Kamera {
     hidden var mScanAktiv = false;
     hidden var mWarteBis = 0;      // frühester Zeitpunkt für den nächsten Scan
     hidden var mFrist = 0;         // Zeitlimit für Verbinden / Anmeldung
+
+    // ---- Fehlersuche: Zähler für die Anzeige und das Log ----
+    hidden var mProfilOk = false;      // Rückruf «Profil angemeldet» ist gekommen
+    hidden var mGesehen = 0;           // Scan-Ergebnisse insgesamt
+    hidden var mGeloggt as Array<String> = [] as Array<String>;   // schon protokollierte Geräte
+    hidden var mScanStart = 0;
 
     // ---- Schreib-Warteschlange ----
     hidden var mSchlange as Array<ByteArray> = [] as Array<ByteArray>;     // wartende Pakete
@@ -141,17 +152,33 @@ class Kamera {
     // Für den Besitzer
     // ------------------------------------------------------------------
 
+    // Schreibt eine Zeile ins Log. Auf dem Gerät landet sie in
+    // GARMIN\APPS\LOGS\OSMOLINK.TXT (die Datei muss schon vorhanden sein).
+    function log(text) {
+        System.println("OSMO " + (System.getTimer() / 1000) + "s " + text);
+    }
+
+    // Kurzer Text für die Anzeige, solange die Kamera gesucht wird.
+    function diagnose() {
+        if (!mScanAktiv) {
+            return mProfilOk ? "Scan aus" : "warte auf BLE";
+        }
+        return "Scan: " + mGesehen + " / " + mGeloggt.size() + " Ger.";
+    }
+
     function start() {
         if (mZustand != Z_AUS) {
             return;
         }
+        log("Start (Datenfeld geladen)");
         Math.srand(System.getTimer());
         mUuidDienst = BluetoothLowEnergy.stringToUuid("0000FFF0-0000-1000-8000-00805F9B34FB");
         mUuidNotify = BluetoothLowEnergy.stringToUuid("0000FFF4-0000-1000-8000-00805F9B34FB");
         mUuidWrite = BluetoothLowEnergy.stringToUuid("0000FFF5-0000-1000-8000-00805F9B34FB");
         BluetoothLowEnergy.setDelegate(new KameraDelegate(self));
         mZustand = Z_SUCHE;
-        mWarteBis = System.getTimer() + 600000;   // Scan erst nach dem Profil-Rückruf
+        // Scan nach dem Profil-Rückruf. Bleibt der Rückruf aus, nach 5 s trotzdem scannen.
+        mWarteBis = System.getTimer() + 5000;
         try {
             // Garmin muss vorher wissen, welche Dienste wir benutzen wollen
             BluetoothLowEnergy.registerProfile({
@@ -161,7 +188,9 @@ class Kamera {
                     { :uuid => mUuidWrite }
                 ]
             });
+            log("Profil angemeldet, warte auf Rueckruf");
         } catch (e) {
+            log("Profil: Ausnahme " + e.getErrorMessage());
             fehler("BLE Profil");
         }
     }
@@ -242,6 +271,10 @@ class Kamera {
         if (mZustand == Z_SUCHE) {
             if (!mScanAktiv && jetzt >= mWarteBis) {
                 scanEin();
+            } else if (mScanAktiv && jetzt - mScanStart >= 30000) {
+                // Alle 30 s eine Zeile, damit im Log sicher etwas steht
+                mScanStart = jetzt;
+                log("Scan laeuft: " + mGesehen + " Ergebnisse, " + mGeloggt.size() + " verschiedene, keine Kamera");
             }
         } else if (mZustand == Z_FEHLER) {
             if (jetzt >= mWarteBis) {
@@ -262,18 +295,29 @@ class Kamera {
     // ------------------------------------------------------------------
 
     function beiProfil(status) {
+        log("Profil-Rueckruf, Status " + status);
         if (status == BluetoothLowEnergy.STATUS_SUCCESS) {
+            mProfilOk = true;
             mWarteBis = 0;      // tick() startet jetzt den Scan
         } else {
             fehler("BLE Profil");
         }
     }
 
+    function beiScanZustand(zustand, status) {
+        log("Scan-Zustand " + zustand + ", Status " + status);
+    }
+
     hidden function scanEin() {
         try {
             BluetoothLowEnergy.setScanState(BluetoothLowEnergy.SCAN_STATE_SCANNING);
             mScanAktiv = true;
+            mGesehen = 0;
+            mGeloggt = [] as Array<String>;
+            mScanStart = System.getTimer();
+            log("Scan gestartet" + (mProfilOk ? "" : " (ohne Profil-Rueckruf)"));
         } catch (e) {
+            log("Scan: Ausnahme " + e.getErrorMessage());
             fehler("Scan");
         }
     }
@@ -288,22 +332,130 @@ class Kamera {
         }
     }
 
-    // Erkennt eine DJI-Kamera am Werbe-Paket: Hersteller 0x08AA und an
-    // Stelle 2 der Daten der Wert 0xFA (Osmo 360 II im Test: 1A 00 FA ...).
-    hidden function istDjiKamera(ergebnis) {
+    // Bytes als Hex-Text (höchstens «max» Bytes), fürs Log.
+    hidden function hex(daten as ByteArray or Null, max as Number) as String {
+        if (daten == null) {
+            return "-";
+        }
+        var n = daten.size();
+        var t = "";
+        for (var i = 0; i < n && i < max; i++) {
+            t = t + daten[i].format("%02X");
+        }
+        return (n > max) ? (t + "..") : t;
+    }
+
+    hidden function nameIstOsmo(name as String or Null) as Boolean {
+        return name != null && name.toUpper().find("OSMO") != null;
+    }
+
+    // Erkennt eine DJI-Kamera am Werbe-Paket. Gibt den Grund zurück oder null.
+    // Mehrere Wege, weil Garmin die Werbedaten je nach Gerät anders liefert:
+    //   Name enthält «OSMO» (Osmo 360 II wirbt als «OSMO360»),
+    //   Hersteller 0x08AA mit 0xFA an Stelle 2 (Osmo 360 II im Test: 1A 00 FA ...),
+    //   Dienst FFF0, oder dasselbe direkt aus den Rohdaten gelesen.
+    hidden function erkenne(ergebnis, name as String or Null, roh as ByteArray or Null) {
+        if (nameIstOsmo(name)) {
+            return "Name";
+        }
         try {
             var it = ergebnis.getManufacturerSpecificDataIterator();
             for (var e = it.next(); e != null; e = it.next()) {
                 var daten = e.get(:data) as ByteArray or Null;
                 var firma = e.get(:companyId);
-                if (daten != null && firma != null && firma == DJI_HERSTELLER
-                        && daten.size() >= 3 && daten[2] == 0xFA) {
-                    return true;
+                if (daten != null) {
+                    if (firma != null && firma == DJI_HERSTELLER && daten.size() >= 3 && daten[2] == 0xFA) {
+                        return "Hersteller";
+                    }
+                    // Anordnung mit Hersteller-Nummer in den Daten (AA 08 .. .. FA)
+                    if (daten.size() >= 5 && daten[0] == 0xAA && daten[1] == 0x08 && daten[4] == 0xFA) {
+                        return "Hersteller2";
+                    }
                 }
             }
         } catch (ex) {
         }
-        return false;
+        try {
+            var uuids = ergebnis.getServiceUuids();
+            for (var u = uuids.next(); u != null; u = uuids.next()) {
+                if (u.equals(mUuidDienst)) {
+                    return "Dienst";
+                }
+            }
+        } catch (ex) {
+        }
+        return (roh == null) ? null : erkenneRoh(roh);
+    }
+
+    // Liest die Rohdaten des Werbe-Pakets: Folge aus [Länge][Typ][Daten...].
+    hidden function erkenneRoh(roh as ByteArray) {
+        var n = roh.size();
+        var i = 0;
+        while (i + 1 < n) {
+            var len = roh[i];
+            if (len == 0 || i + len >= n) {
+                break;
+            }
+            var typ = roh[i + 1];
+            if (typ == 0xFF && len >= 6 && roh[i + 2] == 0xAA && roh[i + 3] == 0x08 && roh[i + 6] == 0xFA) {
+                return "Roh-Hersteller";
+            }
+            if (typ == 0x08 || typ == 0x09) {
+                var name = "";
+                for (var k = i + 2; k <= i + len; k++) {
+                    name = name + roh[k].toChar();
+                }
+                if (nameIstOsmo(name)) {
+                    return "Roh-Name";
+                }
+            }
+            if (typ == 0x02 || typ == 0x03) {
+                for (var k = i + 2; k + 1 <= i + len; k += 2) {
+                    if (roh[k] == 0xF0 && roh[k + 1] == 0xFF) {
+                        return "Roh-Dienst";
+                    }
+                }
+            }
+            i += len + 1;
+        }
+        return null;
+    }
+
+    // Protokolliert jedes neue Gerät einmal (höchstens 30 pro Scan).
+    hidden function geraetLoggen(ergebnis, name as String or Null, roh as ByteArray or Null, grund) {
+        var text = "roh=" + hex(roh, 31);
+        try {
+            var it = ergebnis.getManufacturerSpecificDataIterator();
+            for (var e = it.next(); e != null; e = it.next()) {
+                var firma = e.get(:companyId);
+                text = text + " herst=" + ((firma != null) ? firma.format("%04X") : "?")
+                    + ":" + hex(e.get(:data) as ByteArray or Null, 12);
+            }
+        } catch (ex) {
+            text = text + " herst=Ausnahme";
+        }
+        try {
+            var uuids = ergebnis.getServiceUuids();
+            for (var u = uuids.next(); u != null; u = uuids.next()) {
+                text = text + " dienst=" + u.toString();
+            }
+        } catch (ex) {
+            text = text + " dienst=Ausnahme";
+        }
+        var schluessel = ((name != null) ? name : "?") + " " + text;
+        for (var i = 0; i < mGeloggt.size(); i++) {
+            if (mGeloggt[i].equals(schluessel)) {
+                return;
+            }
+        }
+        if (mGeloggt.size() >= 30 && grund == null) {
+            return;
+        }
+        if (mGeloggt.size() < 30) {
+            mGeloggt.add(schluessel);
+        }
+        log("Geraet: Name=" + ((name != null) ? name : "?") + " rssi=" + ergebnis.getRssi() + " " + text
+            + ((grund != null) ? (" => KAMERA (" + grund + ")") : ""));
     }
 
     function beiScan(ergebnisse) {
@@ -311,13 +463,28 @@ class Kamera {
             return;
         }
         for (var e = ergebnisse.next(); e != null; e = ergebnisse.next()) {
-            if (istDjiKamera(e)) {
+            mGesehen++;
+            var name = null;
+            var roh = null;
+            try {
+                name = e.getDeviceName();
+            } catch (ex) {
+            }
+            try {
+                roh = e.getRawData();
+            } catch (ex) {
+            }
+            var grund = erkenne(e, name, roh);
+            geraetLoggen(e, name, roh, grund);
+            if (grund != null) {
                 scanAus();
                 mZustand = Z_VERBINDE;
                 mFrist = System.getTimer() + 20000;
                 try {
                     mGeraet = BluetoothLowEnergy.pairDevice(e);
+                    log("Verbinde (pairDevice), Geraet " + ((mGeraet != null) ? "da" : "null"));
                 } catch (ex) {
+                    log("pairDevice: Ausnahme " + ex.getErrorMessage());
                     mGeraet = null;
                 }
                 if (mGeraet == null) {
@@ -329,11 +496,11 @@ class Kamera {
     }
 
     function beiVerbindung(geraet, zustand) {
+        log("Verbindungs-Rueckruf, Zustand " + zustand);
         if (zustand == BluetoothLowEnergy.CONNECTION_STATE_CONNECTED) {
             mGeraet = geraet;
             einrichten();
         } else if (zustand == BluetoothLowEnergy.CONNECTION_STATE_DISCONNECTED) {
-            System.println("OSMO getrennt");
             // Kopplung bei Garmin lösen, damit der nächste Scan sauber neu
             // verbindet. Annahme: ohne das bleibt das Gerät bei Garmin
             // «gekoppelt» und belegt einen Platz (nicht getestet).
@@ -352,6 +519,8 @@ class Kamera {
             var notify = (dienst == null) ? null : dienst.getCharacteristic(mUuidNotify);
             mSchreib = (dienst == null) ? null : dienst.getCharacteristic(mUuidWrite);
             var cccd = (notify == null) ? null : notify.getDescriptor(BluetoothLowEnergy.cccdUuid());
+            log("Dienst FFF0 " + ((dienst != null) ? "da" : "FEHLT") + ", FFF4 " + ((notify != null) ? "da" : "FEHLT")
+                + ", FFF5 " + ((mSchreib != null) ? "da" : "FEHLT") + ", CCCD " + ((cccd != null) ? "da" : "FEHLT"));
             if (mSchreib == null || cccd == null) {
                 fehler("Kein DJI-Dienst");
                 return;
@@ -375,8 +544,9 @@ class Kamera {
             mFrist = mAnmeldeStart + 35000;
             einreihen(Dji.paket(0x00, 0x19, Dji.CMD_ANTWORT_PFLICHT,
                 Dji.nutzdatenVerbinden(1, mCode), naechsteSeq()));
-            System.println("OSMO Anmeldung, Code " + mCode);
+            log("Anmeldung gesendet, Code " + mCode);
         } catch (e) {
+            log("Einrichten: Ausnahme " + e.getErrorMessage());
             fehler("Einrichten");
         }
     }
@@ -408,7 +578,7 @@ class Kamera {
 
     // Fehler merken, trennen, nach 10 Sekunden neu suchen.
     hidden function fehler(text) {
-        System.println("OSMO Fehler: " + text);
+        log("Fehler: " + text + " (gesehen " + mGesehen + ")");
         mFehlerText = text;
         scanAus();
         mZustand = Z_FEHLER;
@@ -490,7 +660,7 @@ class Kamera {
             // Nur die ersten Meldungen protokollieren (Grösse zeigt, ob
             // Garmin ganze Pakete oder Stücke liefert).
             mMeldungen++;
-            System.println("OSMO RX " + wert.size());
+            log("RX " + wert.size() + " " + hex(wert, 20));
         }
         mPuffer.addAll(wert);
         try {
@@ -559,7 +729,7 @@ class Kamera {
                     mRecVersuche = 0;
                     mRecFehler = false;
                     mStatusNaechster = System.getTimer() + 1000;
-                    System.println("OSMO bereit");
+                    log("bereit");
                 } else {
                     fehler("Abgelehnt");
                 }
@@ -636,7 +806,7 @@ class Kamera {
         if (mSoll) {
             mHabenGestartet = true;
         }
-        System.println(mSoll ? "OSMO Start" : "OSMO Stopp");
+        log(mSoll ? "Aufnahme Start" : "Aufnahme Stopp");
         einreihen(Dji.paket(0x1D, 0x03, Dji.CMD_ANTWORT_MOEGLICH,
             Dji.nutzdatenAufnahme(mSoll), mRecSeq));
     }
@@ -653,7 +823,7 @@ class Kamera {
             // Dauer-Abo läuft. Kommt 30 s lang nichts: aufgeben, selbst zählen.
             if (!statusFrisch() && mStatusOhneAntwort > 0) {
                 mStatusModus = 0;
-                System.println("OSMO Status: kein Empfang");
+                log("Status: kein Empfang");
             }
             mStatusOhneAntwort = 1;
             mStatusNaechster = jetzt + 30000;
@@ -664,7 +834,7 @@ class Kamera {
             mStatusModus = 3;
             mStatusOhneAntwort = 0;
             mStatusNaechster = jetzt + 30000;
-            System.println("OSMO Status: Dauer-Abo");
+            log("Status: Dauer-Abo");
         } else {
             mStatusOhneAntwort++;
             mStatusNaechster = jetzt + STATUS_ABSTAND_MS;
