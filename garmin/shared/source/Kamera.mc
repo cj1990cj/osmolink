@@ -8,6 +8,9 @@
 //   - etwa 1 Mal pro Sekunde tick() aufrufen (Datenfeld: aus compute()),
 //   - mit setzeSoll(true/false) sagen, ob die Kamera aufnehmen soll,
 //   - bei Bedarf sendeGps(nutzdaten) aufrufen.
+// Eine Fernbedienungs-App ruft tick() aus einem Timer auf und setzeSoll()
+// aus dem Tastendruck. Anzeige-Werte: mZustand, mCode, anmeldeRestSekunden(),
+// nimmtAuf(), aufnahmeSekunden(), mAkku, mRecFehler, mFehlerText.
 //
 // Ablauf: Profil anmelden -> scannen -> verbinden -> Notify einschalten ->
 //         Anmeldung (0x0019) -> bereit.
@@ -37,6 +40,10 @@ const DJI_HERSTELLER = 0x08AA;        // Hersteller-Nummer von DJI im Werbe-Pake
 // am PC getestet) umgeschaltet.
 const STATUS_ABSTAND_MS = 5000;
 const STATUS_FRISCH_MS = 15000;       // so lange gilt eine Status-Meldung als aktuell
+
+// Die Kamera wartet ca. 20 s auf die Bestätigung des Codes und lehnt dann
+// selbst ab (Kameratest 19.12.2026). Für den Countdown in der Anzeige.
+const ANMELDE_FENSTER_MS = 20000;
 
 // Nimmt die Bluetooth-Rückrufe von Garmin entgegen und reicht sie weiter.
 class KameraDelegate extends BluetoothLowEnergy.BleDelegate {
@@ -80,7 +87,7 @@ class Kamera {
     var mCode = 0;                 // Code, den die Kamera evtl. anzeigt
     var mFehlerText = "";
     var mAkku = null;              // Akku der Kamera in %, null = unbekannt
-    var mAlarm = false;            // true = Verbindung ging verloren (Anzeige setzt zurück)
+    var mAnmeldeStart = 0;         // Beginn der Anmeldung (System.getTimer)
     var mRecFehler = false;        // Start/Stopp wurde mehrmals nicht bestätigt
 
     // ---- Bluetooth ----
@@ -177,6 +184,17 @@ class Kamera {
 
     function istBereit() {
         return mZustand == Z_BEREIT;
+    }
+
+    // Sekunden, die für die Bestätigung an der Kamera noch bleiben (20 bis 0).
+    function anmeldeRestSekunden() {
+        var rest = (ANMELDE_FENSTER_MS - (System.getTimer() - mAnmeldeStart) + 999) / 1000;
+        return (rest < 0) ? 0 : rest;
+    }
+
+    // Sekunden seit Beginn der Anmeldung.
+    function anmeldeSekunden() {
+        return (System.getTimer() - mAnmeldeStart) / 1000;
     }
 
     // true/false, wenn bekannt ist, ob die Kamera aufnimmt, sonst null.
@@ -316,12 +334,11 @@ class Kamera {
             einrichten();
         } else if (zustand == BluetoothLowEnergy.CONNECTION_STATE_DISCONNECTED) {
             System.println("OSMO getrennt");
-            var warBereit = (mZustand == Z_BEREIT);
-            aufraeumen();
+            // Kopplung bei Garmin lösen, damit der nächste Scan sauber neu
+            // verbindet. Annahme: ohne das bleibt das Gerät bei Garmin
+            // «gekoppelt» und belegt einen Platz (nicht getestet).
+            trennen();
             if (mZustand != Z_AUS && mZustand != Z_FEHLER) {
-                if (warBereit) {
-                    mAlarm = true;
-                }
                 mZustand = Z_SUCHE;
                 mWarteBis = System.getTimer() + 3000;
             }
@@ -354,7 +371,8 @@ class Kamera {
             // eine bekannte nimmt nach ca. 3 s ohne Code an (Test 19.12.2026).
             mCode = (Math.rand() & 0x7FFFFFFF) % 10000;
             mZustand = Z_ANMELDUNG;
-            mFrist = System.getTimer() + 35000;
+            mAnmeldeStart = System.getTimer();
+            mFrist = mAnmeldeStart + 35000;
             einreihen(Dji.paket(0x00, 0x19, Dji.CMD_ANTWORT_PFLICHT,
                 Dji.nutzdatenVerbinden(1, mCode), naechsteSeq()));
             System.println("OSMO Anmeldung, Code " + mCode);

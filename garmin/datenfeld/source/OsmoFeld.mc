@@ -16,6 +16,7 @@ import Toybox.Math;
 import Toybox.Position;
 import Toybox.System;
 import Toybox.Time;
+import Toybox.Time.Gregorian;
 import Toybox.WatchUi;
 
 class OsmoFeld extends WatchUi.DataField {
@@ -114,7 +115,7 @@ class OsmoFeld extends WatchUi.DataField {
 
         var tempo = (info.currentSpeed != null) ? info.currentSpeed.toFloat() : 0.0;
         var hoehe = (info.altitude != null) ? info.altitude.toFloat() : 0.0;
-        var z = Time.Gregorian.utcInfo(Time.now(), Time.FORMAT_SHORT);
+        var z = Gregorian.utcInfo(Time.now(), Time.FORMAT_SHORT);
 
         return Dji.nutzdatenGps(
             z.year, z.month, z.day, z.hour, z.min, z.sec,
@@ -146,7 +147,6 @@ class OsmoFeld extends WatchUi.DataField {
             mOhneRecSeit = null;
             mWarnung = false;
         }
-        mKamera.mAlarm = false;
     }
 
     // ------------------------------------------------------------------
@@ -181,8 +181,14 @@ class OsmoFeld extends WatchUi.DataField {
                 zeile2 = zeile2 + "  kein GPS";
             }
         } else if (zustand == Z_ANMELDUNG) {
-            zeile1 = "Code " + mKamera.mCode.format("%04d");
-            zeile2 = "an Kamera OK";
+            // Eine bekannte Kamera nimmt nach ca. 3 s ohne Code an. Erst danach
+            // die Aufforderung mit Countdown zeigen (die Kamera wartet ca. 20 s).
+            if (mKamera.anmeldeSekunden() < 3) {
+                zeile1 = "Anmeldung";
+            } else {
+                zeile1 = "An Kamera OK " + mKamera.anmeldeRestSekunden().format("%d") + "s";
+                zeile2 = "Code " + mKamera.mCode.format("%04d");
+            }
         } else if (zustand == Z_VERBINDE) {
             zeile1 = "Verbinde";
         } else if (zustand == Z_FEHLER) {
@@ -192,8 +198,9 @@ class OsmoFeld extends WatchUi.DataField {
             zeile1 = "Suche Kamera";
         }
 
-        // Warnung: Aktivität läuft, Kamera nimmt nicht auf
-        if (mWarnung) {
+        // Warnung: Aktivität läuft, Kamera nimmt nicht auf.
+        // Nicht während der Anmeldung: dort muss der Code lesbar bleiben.
+        if (mWarnung && zustand != Z_ANMELDUNG) {
             hintergrund = Graphics.COLOR_RED;
             schrift = Graphics.COLOR_WHITE;
             zeile2 = zeile1;

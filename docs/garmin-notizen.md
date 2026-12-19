@@ -6,18 +6,22 @@ Stand: 19.12.2026
 
 | Was | Stand |
 |---|---|
-| Connect IQ SDK | **fehlt** (kein Ordner `%APPDATA%\Garmin\ConnectIQ`) |
+| Connect IQ SDK | **fehlt** (kein Ordner `%APPDATA%\Garmin\ConnectIQ`). Installation braucht eine Anmeldung, siehe Abschnitt 6. |
 | Geräte-Dateien Fenix 8 / Edge 1050 | **fehlen** (kommen mit dem SDK Manager) |
 | Java | vorhanden (OpenJDK 17) |
 | Visual Studio Code | vorhanden, Garmin-Erweiterung «Monkey C» fehlt |
-| developer_key | neu erzeugt: `garmin/developer_key.der` (RSA 4096 Bit, wird nicht hochgeladen) |
+| developer_key | RSA 4096 Bit, liegt **ausserhalb** des Repositorys: `C:\Users\<Name>\.osmolink\garmin_developer_key.der` (und `.pem`) |
 
 Anleitung zur Installation: `garmin/README.md`.
 
 ## 2. Referenz: garmin_connect_dji
 
 Quelle: https://github.com/H8361/garmin_connect_dji (Stand `dc3b38e` vom 19.12.2026),
-lokale Kopie in `referenz/garmin-dji`. Datenfeld, das eine Osmo Action 4 startet/stoppt.
+lokale Kopie in `referenz/garmin-dji` (am 19.12.2026 erneut geprüft: kein neuerer Stand).
+Datenfeld, das eine Osmo Action 4 startet/stoppt.
+Hinweis zu den Quellen unten: `CameraClient.mc` und `DjiProtocol.mc` liegen in
+`shared/source/`. Die Zeilennummern stammen aus der ersten Auswertung und können
+leicht abweichen.
 Laut README auf Forerunner 255 + Osmo Action 4 getestet. GPS sendet es nicht.
 
 **Lizenz:** MIT (`LICENSE`). Code darf übernommen werden, wenn der Lizenztext mitgeliefert
@@ -95,3 +99,38 @@ wird. Wir haben **keinen Code kopiert**, nur die Lösungswege übernommen (unten
 - Welche App-Typen unterstützen Fenix 8 und Edge 1050?
 - Speicherlimit für Datenfelder je Gerät.
 - Genaue Geräte-IDs.
+
+## 6. Installation des SDK: Was ohne Anmeldung geht (geprüft am 19.12.2026)
+
+| Teil | Ohne Anmeldung abrufbar? | Wie geprüft |
+|---|---|---|
+| SDK Manager (ZIP) | Ja, technisch. Auf der Garmin-Seite steht davor aber der Knopf «Accept & Download» (Lizenz). | Abruf der Datei: Antwort 200 |
+| Liste der SDK-Versionen | Ja. Neueste Version: 9.3.1 vom 08.12.2026. | `sdks.json`: Antwort 200 |
+| Geräte-Dateien (Fenix 8, Edge 1050) | **Nein.** | Abruf der Geräte-Liste ohne Anmeldung: Antwort 401 (nicht erlaubt) |
+
+Folge: Ohne Geräte-Dateien kann der Compiler nichts bauen. Darum wurde **nichts
+installiert**. Die Lizenz von Garmin muss der Nutzer selbst annehmen, und die
+Anmeldung im SDK Manager muss er selbst machen. Anleitung: `garmin/README.md`.
+
+## 7. Zweite Auswertung der Referenz (19.12.2026)
+
+| Thema | Beobachtung in der Referenz | Folge für OsmoLink |
+|---|---|---|
+| Aufbau | Gemeinsamer Teil `shared/source` (Protokoll + Bluetooth), dazu `datafield` und eine eigene Test-App `testapp`. Die Test-App benutzt einen Timer (100 ms), das Datenfeld `compute()`. | Gleicher Aufbau bei uns: `garmin/shared/source` kennt weder Datenfeld noch Aktivität. |
+| Wiederverbinden | Zuerst `getBondedDevices()` durchsuchen und direkt neu verbinden, sonst scannen. `unpairDevice` wird nie aufgerufen. | Wir scannen nach einem Abbruch neu und rufen vorher `unpairDevice` auf. **Annahme:** Das ist sauberer; nicht getestet. |
+| Schlafende Kamera | Schläft die Kamera, sendet die Referenz statt `0x1D03` die Aufnahmetaste `0x0011` (weckt und startet). | Bei uns **nicht** eingebaut. An der 360 II ist nicht getestet, ob `0x1D03` eine schlafende Kamera startet. Risiko, siehe Abschnitt 4. |
+| ByteArray | Die Referenz schreibt, ein ByteArray habe keinen Zugriff mit `[i]`, und kopiert darum Byte für Byte. | Unser Code benutzt `[i]` auf ByteArrays. **Annahme:** Das ist erlaubt (so in der Garmin-Doku beschrieben). Zeigt sich beim ersten Bauen. |
+| Anmeldung | Erste Kopplung `verify_mode = 1`, danach 0. | Unverändert: Wir senden immer 1 (am PC getestet). |
+
+## 8. Stand des Entwurfs (19.12.2026, weiterhin nicht gebaut)
+
+- Anmeldung mit Countdown: Nach 3 Sekunden zeigt das Feld «An Kamera OK 17s» und
+  darunter «Code 1234». Lehnt die Kamera ab, versucht das Feld es nach 10 Sekunden
+  von selbst wieder.
+- Start/Stopp mit der Aktivität: Start-Taste startet die Aufnahme, Stopp-Taste stoppt sie.
+  Bei Auto-Pause läuft die Aufnahme weiter. **Achtung:** Wer die Aktivität mit der
+  Stopp-Taste anhält und später fortsetzt, bekommt zwei Videodateien.
+- Speicherlimit: weiterhin nicht nachgesehen (steht in den Geräte-Dateien des SDK).
+  Vorsorge im Code: Empfangspuffer wird laufend geleert, höchstens 6 Pakete in der
+  Warteschlange, Pakete über 256 Bytes werden verworfen.
+- Bau-Skript `garmin/bauen.bat` ist geschrieben, aber nicht ausprobiert.
