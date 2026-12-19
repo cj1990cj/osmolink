@@ -69,6 +69,10 @@ class KameraDelegate extends BluetoothLowEnergy.BleDelegate {
         mKamera.beiScan(ergebnisse);
     }
 
+    function onEncryptionStatus(geraet, status) {
+        mKamera.log("Verschluesselungs-Rueckruf, Status " + status);
+    }
+
     function onConnectedStateChanged(geraet, zustand) {
         mKamera.beiVerbindung(geraet, zustand);
     }
@@ -128,7 +132,10 @@ class Kamera {
     //   0 = A: Scan aus, verbinden, 20 s warten (so geht es auf der Fenix 8)
     //   1 = B: Scan aus, verbinden, 60 s warten
     //   2 = C: Scan bleibt an, verbinden, 30 s warten
+    //   3 = D: wie A, aber mit Kopplung (SECURE_PAIR_BOND), 40 s warten.
+    //          Nur auf dem Edge 1050 (Test, vom Nutzer am 19.12.2026 erlaubt).
     hidden var mWeg = -1;              // -1 = noch nicht aus dem Speicher gelesen
+    hidden var mIstEdge = false;       // Edge 1050 (Teilenummer 006-B4440-00)
     hidden var mVerbindeStart = 0;
     hidden var mGeloggt as Array<String> = [] as Array<String>;   // schon protokollierte Geräte
     hidden var mScanStart = 0;
@@ -367,13 +374,16 @@ class Kamera {
                 }
                 if (mZustand == Z_VERBINDE && mWeg >= 0) {
                     var verbunden = "?";
+                    var frei = "?";
                     try {
                         verbunden = (mGeraet != null && mGeraet.isConnected()) ? "ja" : "nein";
+                        frei = BluetoothLowEnergy.getAvailableConnectionCount().toString();
                     } catch (ex) {
                     }
                     log("Kein Verbindungs-Rueckruf nach " + ((jetzt - mVerbindeStart) / 1000) + " s mit Weg "
-                        + ["A", "B", "C"][mWeg] + ", isConnected " + verbunden + ". Naechster Versuch mit anderem Weg");
-                    mWeg = (mWeg + 1) % 3;
+                        + ["A", "B", "C", "D"][mWeg] + ", isConnected " + verbunden + ", freie Verbindungen " + frei
+                        + ". Naechster Versuch mit anderem Weg");
+                    mWeg = (mWeg + 1) % (mIstEdge ? 4 : 3);
                 }
                 fehler(mZustand == Z_VERBINDE ? "Verbindung" : "Anmeldung");
             }
@@ -556,7 +566,12 @@ class Kamera {
             log("Gekoppelte: Ausnahme " + ex.getErrorMessage());
         }
         mBondInfo = " K" + anzahl;
-        log("Gekoppelte Geraete: " + anzahl);
+        var frei = "?";
+        try {
+            frei = BluetoothLowEnergy.getAvailableConnectionCount().toString();
+        } catch (ex) {
+        }
+        log("Gekoppelte Geraete: " + anzahl + ", freie Verbindungen " + frei);
         if (kandidat == null && ohneDaten.size() > 0) {
             // Gerät ohne Namen und ohne Daten: reihum probieren. Ob es die
             // Kamera ist, zeigt sich nach dem Verbinden am Dienst FFF0.
@@ -644,10 +659,15 @@ class Kamera {
             geraetLoggen(e, name, roh, grund);
             if (grund != null) {
                 if (mWeg < 0) {
-                    mWeg = 0;
+                    try {
+                        mIstEdge = "006-B4440-00".equals(System.getDeviceSettings().partNumber);
+                    } catch (ex) {
+                    }
+                    // Edge: A und B sind dort schon ohne Erfolg getestet, darum mit C beginnen
+                    mWeg = mIstEdge ? 2 : 0;
                     try {
                         var w = Application.Storage.getValue("weg");
-                        if (w instanceof Lang.Number && w >= 0 && w <= 2) {
+                        if (w instanceof Lang.Number && w >= 0 && w <= (mIstEdge ? 3 : 2)) {
                             mWeg = w;
                         }
                     } catch (ex) {
@@ -658,10 +678,25 @@ class Kamera {
                 }
                 mZustand = Z_VERBINDE;
                 mVerbindeStart = System.getTimer();
-                mFrist = mVerbindeStart + ((mWeg == 1) ? 60000 : ((mWeg == 2) ? 30000 : 20000));
+                mFrist = mVerbindeStart + [20000, 60000, 30000, 40000][mWeg];
+                try {
+                    if (BluetoothLowEnergy has :setConnectionStrategy) {
+                        BluetoothLowEnergy.setConnectionStrategy((mWeg == 3)
+                            ? BluetoothLowEnergy.CONNECTION_STRATEGY_SECURE_PAIR_BOND
+                            : BluetoothLowEnergy.CONNECTION_STRATEGY_DEFAULT);
+                    }
+                } catch (ex) {
+                    log("setConnectionStrategy: Ausnahme " + ex.getErrorMessage());
+                }
+                var frei = "?";
+                try {
+                    frei = BluetoothLowEnergy.getAvailableConnectionCount().toString();
+                } catch (ex) {
+                }
                 try {
                     mGeraet = BluetoothLowEnergy.pairDevice(e);
-                    log("Verbinde (pairDevice), Weg " + ["A", "B", "C"][mWeg] + ", Geraet " + ((mGeraet != null) ? "da" : "null"));
+                    log("Verbinde (pairDevice), Weg " + ["A", "B", "C", "D (Kopplung)"][mWeg] + ", freie Verbindungen vorher " + frei
+                        + ", Geraet " + ((mGeraet != null) ? "da" : "null"));
                 } catch (ex) {
                     log("pairDevice: Ausnahme " + ex.getErrorMessage());
                     mGeraet = null;
@@ -680,7 +715,7 @@ class Kamera {
             scanAus();
             if (mZustand == Z_VERBINDE && mWeg >= 0) {
                 log("Verbunden nach " + ((System.getTimer() - mVerbindeStart) / 1000.0).format("%.1f")
-                    + " s mit Weg " + ["A", "B", "C"][mWeg]);
+                    + " s mit Weg " + ["A", "B", "C", "D"][mWeg]);
                 try {
                     Application.Storage.setValue("weg", mWeg);
                 } catch (ex) {

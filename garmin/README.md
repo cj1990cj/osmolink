@@ -342,3 +342,18 @@ Weg …» oder «Kein Verbindungs-Rueckruf nach … s mit Weg …, isConnected �
 unserer Fenix 8 Solar 51 mm (Firmware 24.25) klappt die Verbindung dagegen seit dem
 Neustart (Tests 4 und 5), davor nicht. Warum, ist **nicht bekannt**.
 
+### Edge 1050: Testversion mit Kopplung (19.12.2026)
+
+- Neuer Weg D, **nur auf dem Edge 1050** (Teilenummer 006-B4440-00): wie A, aber mit
+  `setConnectionStrategy(CONNECTION_STRATEGY_SECURE_PAIR_BOND)`, 40 s warten. Vom
+  Nutzer als Test erlaubt. Die anderen Wege setzen wieder `CONNECTION_STRATEGY_DEFAULT`.
+- Reihenfolge auf dem Edge: C, D, A, B (A und B sind dort schon ohne Erfolg getestet).
+  Ein ganzer Durchgang dauert gut 3 Minuten. Fenix 8: unverändert A, B, C.
+- Verbindungs-Limit: Das Log zeigt jetzt `freie Verbindungen` (`getAvailableConnectionCount`)
+  vor jedem Versuch und nach jedem Fehlschlag. Im Forum hatten die Betroffenen freie
+  Plätze (Edge 840: 6, Instinct 3: 5). Ob das Limit beim Edge 1050 eine Rolle spielt,
+  zeigt erst das Log.
+- Neu im Log: «Verschluesselungs-Rueckruf, Status …» (`onEncryptionStatus`).
+- Geprüft: 8 Tests, Bau für beide Geräte, Datei auf dem Edge zurückgelesen. Weg D ist
+  **nicht** getestet (der Simulator hat kein Bluetooth-Gerät).
+
