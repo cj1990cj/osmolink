@@ -89,6 +89,15 @@ function testGpsNutzdaten(logger as Test.Logger) as Boolean {
         && hoehe == 410000;
 }
 
+// GPS-Nutzdaten Byte für Byte gleich wie das PC-Skript. Der Soll-Wert kommt aus
+// tools/dji_protocol.py: nutzdaten_gps(2026,12,19,10,30,15,47.5,8.5,410.0,4.0,2.5,0.0,satelliten=12)
+(:test)
+function testGpsWiePcSkript(logger as Test.Logger) as Boolean {
+    var soll = TestHilfe.hexZuBytes("63293501E7CA020040FF1005C0EC4F1C904106000000C84300007A4300000000E8030000E80300000A0000000C000000");
+    var n = Dji.nutzdatenGps(2026, 12, 19, 10, 30, 15, 47.5d, 8.5d, 410.0, 4.0, 2.5, 12);
+    return TestHilfe.gleich(n, soll);
+}
+
 // Kleine Pakete
 (:test)
 function testKleinePakete(logger as Test.Logger) as Boolean {

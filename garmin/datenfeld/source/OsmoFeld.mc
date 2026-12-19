@@ -206,6 +206,7 @@ class OsmoFeld extends WatchUi.DataField {
         var text = "GPS gueltig=" + ((gps != null) ? "ja" : "nein")
             + " guete=" + ((info.currentLocationAccuracy != null) ? info.currentLocationAccuracy : "?")
             + " (0-4, 4=gut) gesendet=" + mGpsGesendet
+            + " schreibfehler=" + mKamera.schreibFehlerAnzahl()
             + " Kamera=" + (mKamera.istBereit() ? "verbunden" : "nicht verbunden");
         if (gps != null && info.currentLocation != null) {
             var grad = info.currentLocation.toDegrees() as Array<Double>;

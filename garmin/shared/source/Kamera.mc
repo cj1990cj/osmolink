@@ -78,6 +78,9 @@ class KameraDelegate extends BluetoothLowEnergy.BleDelegate {
     }
 
     function onCharacteristicWrite(merkmal, status) {
+        if (status != BluetoothLowEnergy.STATUS_SUCCESS) {
+            mKamera.schreibFehler("Rueckruf Status " + status);
+        }
         mKamera.beiGeschrieben();
     }
 
@@ -130,6 +133,7 @@ class Kamera {
     hidden var mBeschaeftigt = false;
     hidden var mSeitWann = 0;
     hidden var mSchreibFehler = 0;
+    hidden var mSchreibFehlerGesamt = 0;   // alle Schreibfehler seit dem Laden (für das Log)
 
     // ---- Empfang ----
     hidden var mPuffer as ByteArray = []b;
@@ -327,6 +331,7 @@ class Kamera {
 
         // Schutz: Rückruf eines Schreibvorgangs blieb aus
         if (mBeschaeftigt && jetzt - mSeitWann > 3000) {
+            schreibFehler("kein Rueckruf nach 3 s");
             mBeschaeftigt = false;
         }
         pumpen();
@@ -850,11 +855,24 @@ class Kamera {
             // Nicht sofort wiederholen (tick() versucht es erneut).
             // Nach 5 Fehlern das Paket verwerfen.
             mSchreibFehler++;
+            schreibFehler("Ausnahme " + e.getErrorMessage());
             if (mSchreibFehler >= 5) {
                 mSchreibFehler = 0;
                 mAktuell = null;
             }
         }
+    }
+
+    // Schreibfehler zählen. Die ersten 10 kommen einzeln ins Log.
+    function schreibFehler(text) {
+        mSchreibFehlerGesamt++;
+        if (mSchreibFehlerGesamt <= 10) {
+            log("Schreibfehler " + mSchreibFehlerGesamt + ": " + text);
+        }
+    }
+
+    function schreibFehlerAnzahl() {
+        return mSchreibFehlerGesamt;
     }
 
     // Rückruf: ein Schreibvorgang ist fertig.

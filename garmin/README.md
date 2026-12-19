@@ -247,3 +247,38 @@ also schon bei jedem Start gleich. Warum die Kamera trotzdem den Code verlangte,
 
 Geprüft: 7 Tests im Simulator, Bau für beide Geräte. Anmeldung und Ende der
 Aktivität sind **nicht** mit Kamera und Uhr geprüft.
+
+### Fünfter Test: kein GPS im Mimo-Dashboard (19.12.2026)
+
+**Beobachtung:** GPS auf der Uhr bereit, Aufnahme lief, im Dashboard keine Daten.
+Mit «Datenimport → Garmin Connect» erschienen die Daten.
+
+**Log (Build `fa57b11`):** Über 4 Minuten stand alle 30 s
+`GPS gueltig=nein guete=4 gesendet=0 Kamera=verbunden`. Die Uhr hatte also guten
+GPS-Empfang, hat aber **kein einziges GPS-Paket** gesendet.
+
+**Ursache:** Im Manifest fehlte die Berechtigung `Positioning`. Laut SDK-Doku ist
+`Activity.Info.currentLocation` ohne sie immer leer. Die Güte (`guete`) kommt
+trotzdem an, darum sah alles gut aus.
+
+**Behoben:** Berechtigung `Positioning` im Manifest.
+
+**Dazu:**
+- Schreibfehler werden gezählt und stehen im Log (`schreibfehler=…` in der
+  GPS-Zeile, die ersten 10 einzeln). Vorher wurden sie nicht protokolliert, für
+  diesen Test gibt es dazu also keine Aussage.
+- Neuer Test `testGpsWiePcSkript`: Die 48 Bytes GPS-Nutzdaten der Uhr sind Byte für
+  Byte gleich wie die von `tools/dji_protocol.py` (gleiche Eingaben). Ein echtes
+  Paket von der Uhr gab es im Log nicht zum Vergleichen.
+- Die 20-Byte-Stücke: Das nächste Stück geht erst nach dem Rückruf des vorherigen
+  hinaus (`pumpen` / `beiGeschrieben`). Anmeldung (51 Bytes, 3 Stücke) und
+  Aufnahme-Befehl kamen in diesem Test bei der Kamera an.
+
+**Weitere Befunde im Log:**
+- Erste Anmeldung nach 23 s abgelehnt, zweite nach 6 s angenommen.
+- Bei 1871 s sendete die alte Version «Aufnahme Stopp» (Stopp der Aktivität). Das
+  ist mit der neuen Regel (Aufnahme endet nicht mit der Aktivität) behoben.
+
+**Nicht geprüft:** GPS mit der neuen Version auf der Uhr und im Dashboard. Der
+Simulator lieferte ohne abgespielte Fahrt keine Position.
+
