@@ -1,0 +1,64 @@
+# ---------------------------------------------------------
+# OsmoLink – was NICHT auf GitHub hochgeladen wird
+# ---------------------------------------------------------
+
+# Bluetooth-Mitschnitte (enthalten Geräteadressen!)
+*.btsnoop
+*.pcap
+*.pcapng
+*.cfa
+*.log
+btsnoop_hci*
+bugreport*.zip
+/captures/
+/mitschnitte/
+
+# Aus Mitschnitten erzeugte Tabellen (enthalten ebenfalls Geräteadressen)
+/tools/out/
+*.gatt.csv
+
+# Videos und Kamera-Dateien
+*.osv
+*.OSV
+*.mp4
+*.MP4
+*.mov
+*.MOV
+*.lrf
+*.LRF
+*.insv
+/videos/
+
+# Schlüssel und Zertifikate (Garmin developer_key usw.)
+developer_key*
+*.der
+*.pem
+*.key
+*.p12
+*.pfx
+.env
+
+# Build-Ordner und Build-Dateien (Connect IQ)
+bin/
+build/
+gen/
+out/
+*.prg
+*.prg.debug.xml
+*.iq
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Editor / Betriebssystem
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Lokale Claude-Einstellungen
+.claude/settings.local.json
