@@ -101,7 +101,7 @@ class Kamera {
     hidden var mFrist = 0;         // Zeitlimit für Verbinden / Anmeldung
 
     // ---- Schreib-Warteschlange ----
-    hidden var mSchlange = [];     // wartende Pakete (ByteArray)
+    hidden var mSchlange as Array<ByteArray> = [] as Array<ByteArray>;     // wartende Pakete
     hidden var mAktuell = null;    // Paket, das gerade in Stücken gesendet wird
     hidden var mPos = 0;           // nächste Stelle in mAktuell
     hidden var mBeschaeftigt = false;
@@ -109,7 +109,7 @@ class Kamera {
     hidden var mSchreibFehler = 0;
 
     // ---- Empfang ----
-    hidden var mPuffer = []b;
+    hidden var mPuffer as ByteArray = []b;
     hidden var mMeldungen = 0;     // Zähler nur fürs Protokoll
 
     // ---- Protokoll ----
@@ -294,7 +294,7 @@ class Kamera {
         try {
             var it = ergebnis.getManufacturerSpecificDataIterator();
             for (var e = it.next(); e != null; e = it.next()) {
-                var daten = e.get(:data);
+                var daten = e.get(:data) as ByteArray or Null;
                 var firma = e.get(:companyId);
                 if (daten != null && firma != null && firma == DJI_HERSTELLER
                         && daten.size() >= 3 && daten[2] == 0xFA) {
@@ -357,7 +357,7 @@ class Kamera {
                 return;
             }
             mPuffer = []b;
-            mSchlange = [];
+            mSchlange = [] as Array<ByteArray>;
             mAktuell = null;
             mMeldungen = 0;
 
@@ -394,7 +394,7 @@ class Kamera {
     hidden function aufraeumen() {
         mGeraet = null;
         mSchreib = null;
-        mSchlange = [];
+        mSchlange = [] as Array<ByteArray>;
         mAktuell = null;
         mBeschaeftigt = false;
         mPuffer = []b;

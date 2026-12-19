@@ -5,10 +5,8 @@
         name="@Strings.AppName" entry="OsmoLinkApp" launcherIcon="@Drawables.LauncherIcon"
         minApiLevel="5.0.0" version="0.1.0">
         <iq:products>
-            <!-- ACHTUNG: Diese Geräte-IDs sind noch NICHT gegen das SDK geprüft.
-                 fenix8*: aus dem Manifest von github.com/H8361/garmin_connect_dji
-                 (dort mit SDK 9.3.0 geprüft). edge1050: Annahme.
-                 Nach der SDK-Installation prüfen und anpassen. -->
+            <!-- Geräte-IDs gegen das SDK 9.3.1 geprüft (19.12.2026).
+                 Gebaut und im Simulator geprüft: fenix8solar51mm und edge1050. -->
             <iq:product id="fenix843mm"/>
             <iq:product id="fenix847mm"/>
             <iq:product id="fenix8pro47mm"/>

@@ -89,7 +89,7 @@ class OsmoFeld extends WatchUi.DataField {
         if (ort == null || guete == null || guete < Position.QUALITY_POOR) {
             return null;
         }
-        var grad = ort.toDegrees();
+        var grad = ort.toDegrees() as Array<Double>;
         var breite = grad[0].toDouble();
         var laenge = grad[1].toDouble();
 

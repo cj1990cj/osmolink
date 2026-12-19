@@ -4,3 +4,5 @@ project.manifest = manifest.xml
 # eine eigene Geräte-App benutzen kann.
 base.sourcePath = source;../shared/source
 base.resourcePath = resources
+# Edge 1050: eigenes Symbol in 68 x 68 Punkten (die Uhr braucht 40 x 40)
+edge1050.resourcePath = $(base.resourcePath);resources-edge1050

@@ -2,7 +2,9 @@
 
 **Stand 19.12.2026 (Tag `phase-2-prototyp`):** Das SDK 9.3.1 ist installiert. Das Datenfeld
 **baut** für `fenix8solar51mm` (Fenix 8 Solar 51 mm) und `edge1050` (Edge 1050). Die 6 Tests
-laufen im Simulator ohne Fehler. Im Simulator zeigt das Feld «Suche Kamera».
+laufen im Simulator ohne Fehler. Der Bau läuft ohne Warnungen. Im Simulator zeigt das Feld
+auf beiden Geräten «Suche Kamera» (Edge 1050: ganze Seite mit 1 Feld geprüft, kein Absturz,
+15,8 von 124,5 kB Speicher).
 **Noch NICHT getestet:** auf der echten Uhr, auf dem Edge und mit der Kamera.
 
 | Ordner / Datei | Inhalt |
@@ -77,14 +79,20 @@ Bluetooth-Profil mehrmals an).
 ## Auf das Gerät bringen
 
 1. Uhr oder Edge per USB anschliessen.
-2. `OSMOLINK.PRG` in den Ordner `GARMIN\APPS` des Geräts kopieren. Den Namen nicht
+2. Die passende Datei in den Ordner `GARMIN\APPS` des Geräts kopieren
+   (Uhr: `garmin\bin\fenix8solar51mm\OSMOLINK.PRG`, Edge: `garmin\bin\edge1050\OSMOLINK.PRG`). Den Namen nicht
    ändern: Bei längeren Namen löscht das Gerät die Datei ohne Meldung.
 3. Gerät sicher auswerfen, Kabel abziehen.
 4. In einem Aktivitätsprofil (z. B. Rad) eine Datenseite bearbeiten und unter
    «Connect IQ» das Feld «OsmoLink» wählen. Am besten ein grosses Feld (1 oder 2 Felder pro Seite).
 
-Stürzt das Feld ab, steht der Grund in der Datei `GARMIN\APPS\LOGS\CIQ_LOG.YML`
-auf dem Gerät (**Annahme** zum genauen Ordner, laut Referenz heisst die Datei so).
+Stürzt das Feld ab, steht der Grund im Ordner `GARMIN\APPS\LOGS` auf dem Gerät, in einer
+Datei, die mit `CIQ_LOG` beginnt (**Annahme**, am Gerät noch nicht nachgesehen; die Referenz
+nennt `CIQ_LOG.YML`).
+
+Eigene Meldungen des Felds («OSMO Start», «OSMO Fehler: …»): Dafür im Ordner
+`GARMIN\APPS\LOGS` eine leere Textdatei `OSMOLINK.TXT` anlegen. Das Gerät schreibt die
+Meldungen dann dort hinein (**Annahme**, nicht ausprobiert).
 
 ## Was das Datenfeld tun soll (noch ungetestet)
 
