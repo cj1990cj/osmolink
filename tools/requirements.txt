@@ -1,0 +1,2 @@
+# Bluetooth-LE-Bibliothek für das PC-Testskript (osmo_test.py)
+bleak>=0.22
