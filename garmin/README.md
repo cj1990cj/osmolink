@@ -357,3 +357,26 @@ Neustart (Tests 4 und 5), davor nicht. Warum, ist **nicht bekannt**.
 - Geprüft: 8 Tests, Bau für beide Geräte, Datei auf dem Edge zurückgelesen. Weg D ist
   **nicht** getestet (der Simulator hat kein Bluetooth-Gerät).
 
+### Edge 1050, dritter Test: alle vier Wege ohne Erfolg (19.12.2026)
+
+**Log (Build `1abf057`, `SoftwareVersion` weiterhin 3322):**
+
+| Weg | Wartezeit | Ergebnis |
+|---|---|---|
+| C (Scan bleibt an) | 30 s | kein Rückruf, 2 Versuche |
+| D (Kopplung, `SECURE_PAIR_BOND`) | 40 s | kein Rückruf, 2 Versuche, kein Verschlüsselungs-Rückruf |
+| A | 20 s | kein Rückruf |
+| B | 60 s | kein Rückruf |
+
+- `Gekoppelte Geraete: 0`, `isConnected nein` bei jedem Versuch.
+- **Freie Verbindungen:** vor jedem Versuch 6. Nach dem Fehlschlag meist 5 (einmal 6),
+  nach dem Lösen wieder 6. Das Limit ist also **nicht** die Ursache. Der Edge belegt
+  während des Versuchs einen Platz, meldet die Verbindung aber nie. Dasselbe beschreibt
+  der Melder mit Instinct 3 und Osmo 360 II im Fehlerbericht CIQQA-4711.
+- Kamera wurde jedes Mal gefunden. Keine Abfrage am Edge, kein Code an der Kamera
+  (Angabe des Nutzers).
+
+**Stand:** Auf dem Edge 1050 (3322) verbindet sich das Datenfeld nicht mit der Kamera.
+Alle Wege, die Connect IQ bietet, sind probiert. Eine Lösung von unserer Seite ist
+nicht bekannt.
+
