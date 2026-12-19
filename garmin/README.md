@@ -131,6 +131,19 @@ Das Feld ist trotzdem installiert.
   geworben hat, ist darum **offen**. Nächster Schritt: PC-Scan und Uhren-Test gleichzeitig.
 - Nach ca. 4 Minuten kamen keine neuen Scan-Ergebnisse mehr (Zähler blieb bei 164). Grund **offen**.
 
+## Dritter Test (19.12.2026): PC sieht die Kamera, die Uhr nicht
+
+- PC-Scan direkt vor und nach dem Test: Kamera wirbt normal (−44 dBm, öffentliche Adresse,
+  altes Werbe-Format, verbindbar). Werbe-Paket: `02 01 06`, Dienst `F0 FF`, Abschnitt `12`,
+  Hersteller `AA 08 1A 00 FA …`. Der Name «OSMO360» steht nur in der Scan-Antwort.
+- Die Uhr sah in 75 Sekunden 6 andere Geräte, die Kamera nicht. Kein Absturz.
+- **Vermutung:** Im ersten Test hat die Uhr die Kamera gekoppelt (Abfrage «Unknown Ble …
+  offene Verbindung»). Gekoppelte Geräte liefert die Uhr im Scan nicht mehr.
+- Neu: Vor dem Scan fragt das Feld die Liste der gekoppelten Geräte ab (`getBondedDevices`,
+  wie die Referenz) und verbindet direkt. Ein gekoppeltes Gerät ohne Namen und Daten wird
+  probiert; ob es die Kamera ist, zeigt der Dienst FFF0 nach dem Verbinden. Schlägt der
+  Versuch fehl, löst das Feld die Kopplung wieder. In der Anzeige steht «K1» für 1 gekoppeltes Gerät.
+
 ## Was das Datenfeld tun soll (noch ungetestet)
 
 - Sucht die Kamera, verbindet und meldet sich an. Bei der ersten Kopplung zeigt die

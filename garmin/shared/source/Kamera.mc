@@ -110,6 +110,8 @@ class Kamera {
     hidden var mGesehen = 0;           // Scan-Ergebnisse insgesamt
     hidden var mGeloggt as Array<String> = [] as Array<String>;   // schon protokollierte Geräte
     hidden var mScanStart = 0;
+    hidden var mBondIndex = 0;         // nächstes gekoppeltes Gerät ohne Daten, das probiert wird
+    hidden var mBondInfo = "";         // für die Anzeige: Anzahl gekoppelter Geräte
 
     // ---- Schreib-Warteschlange ----
     hidden var mSchlange as Array<ByteArray> = [] as Array<ByteArray>;     // wartende Pakete
@@ -163,7 +165,7 @@ class Kamera {
         if (!mScanAktiv) {
             return mProfilOk ? "Scan aus" : "warte auf BLE";
         }
-        return "Scan: " + mGesehen + " / " + mGeloggt.size() + " Ger.";
+        return "Scan: " + mGesehen + " / " + mGeloggt.size() + " Ger." + mBondInfo;
     }
 
     function start() {
@@ -270,7 +272,9 @@ class Kamera {
 
         if (mZustand == Z_SUCHE) {
             if (!mScanAktiv && jetzt >= mWarteBis) {
-                scanEin();
+                if (!versucheGekoppelte()) {
+                    scanEin();
+                }
             } else if (mScanAktiv && jetzt - mScanStart >= 30000) {
                 // Alle 30 s eine Zeile, damit im Log sicher etwas steht
                 mScanStart = jetzt;
@@ -419,6 +423,79 @@ class Kamera {
             i += len + 1;
         }
         return null;
+    }
+
+    // Gekoppelte Geräte: Hat die Uhr die Kamera schon einmal gekoppelt, führt
+    // sie sie in einer eigenen Liste. Vermutung nach den Tests vom 19.12.2026:
+    // Solche Geräte erscheinen im Scan nicht mehr. Darum zuerst diese Liste
+    // prüfen und direkt verbinden (so macht es auch die Referenz).
+    // Gibt true zurück, wenn ein Verbindungsversuch gestartet wurde.
+    hidden function versucheGekoppelte() {
+        if (!(BluetoothLowEnergy has :getBondedDevices)) {
+            log("Gekoppelte: Funktion fehlt auf diesem Geraet");
+            return false;
+        }
+        var kandidat = null;
+        var grundK = null;
+        var ohneDaten = [];
+        var anzahl = 0;
+        try {
+            var it = BluetoothLowEnergy.getBondedDevices();
+            for (var e = (it == null) ? null : it.next(); e != null; e = it.next()) {
+                anzahl++;
+                var name = null;
+                var roh = null;
+                try {
+                    name = e.getDeviceName();
+                } catch (ex) {
+                }
+                try {
+                    roh = e.getRawData();
+                } catch (ex) {
+                }
+                var grund = erkenne(e, name, roh);
+                log("Gekoppelt " + anzahl + ": Name=" + ((name != null) ? name : "?") + " roh=" + hex(roh, 31)
+                    + ((grund != null) ? (" => KAMERA (" + grund + ")") : ""));
+                if (grund != null && kandidat == null) {
+                    kandidat = e;
+                    grundK = grund;
+                } else if (grund == null && name == null && (roh == null || roh.size() == 0)) {
+                    ohneDaten.add(e);
+                }
+            }
+        } catch (ex) {
+            log("Gekoppelte: Ausnahme " + ex.getErrorMessage());
+        }
+        mBondInfo = " K" + anzahl;
+        log("Gekoppelte Geraete: " + anzahl);
+        if (kandidat == null && ohneDaten.size() > 0) {
+            // Gerät ohne Namen und ohne Daten: reihum probieren. Ob es die
+            // Kamera ist, zeigt sich nach dem Verbinden am Dienst FFF0.
+            // Nach jeder Runde einmal normal scannen.
+            if (mBondIndex >= ohneDaten.size()) {
+                mBondIndex = 0;
+                return false;
+            }
+            kandidat = ohneDaten[mBondIndex];
+            grundK = "gekoppelt ohne Daten, Versuch " + (mBondIndex + 1);
+            mBondIndex++;
+        }
+        if (kandidat == null) {
+            return false;
+        }
+        mZustand = Z_VERBINDE;
+        mFrist = System.getTimer() + 20000;
+        try {
+            mGeraet = BluetoothLowEnergy.pairDevice(kandidat);
+            log("Verbinde mit gekoppeltem Geraet (" + grundK + "), Geraet " + ((mGeraet != null) ? "da" : "null"));
+        } catch (ex) {
+            log("pairDevice (gekoppelt): Ausnahme " + ex.getErrorMessage());
+            mGeraet = null;
+        }
+        if (mGeraet == null) {
+            fehler("Verbindung");
+        }
+        return true;
     }
 
     // Protokolliert jedes neue Gerät einmal (höchstens 30 pro Scan).
