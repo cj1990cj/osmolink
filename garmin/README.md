@@ -380,3 +380,27 @@ Neustart (Tests 4 und 5), davor nicht. Warum, ist **nicht bekannt**.
 Alle Wege, die Connect IQ bietet, sind probiert. Eine Lösung von unserer Seite ist
 nicht bekannt.
 
+### Edge 1050, vierter Test: ohne «OsmoTrack REC», nach Neustart (19.12.2026)
+
+Vorher hat der Nutzer die App «OsmoTrack REC» vom Edge gelöscht und den Edge neu
+gestartet. Build `1abf057`, `SoftwareVersion` 3322.
+
+**Log:**
+- Zwei kurze Läufe (41–96 s nach dem Einschalten): Scan lief, in 30 s 214 Ergebnisse
+  von 7 Geräten, **die Kamera war nicht dabei**. Ob sie da eingeschaltet war, steht
+  nicht im Log.
+- Nach einem weiteren Neustart: Kamera gefunden, Weg C begonnen, nach 9 s wurde das
+  Feld neu geladen. Beim Neuladen waren kurz nur 5 Verbindungen frei (der Platz vom
+  abgebrochenen Versuch), danach wieder 6.
+- Weg C: kein Rückruf nach 30 s. Weg D (Kopplung): kein Rückruf nach 40 s.
+  `isConnected nein`, `Gekoppelte Geraete: 0`.
+- GPS war gültig (Güte 4), gesendet 0, weil keine Kamera verbunden war.
+
+**Ergebnis:** Das Löschen von «OsmoTrack REC» und der Neustart haben nichts geändert.
+Stand wie beim dritten Test: Auf dem Edge 1050 (3322) kommt keine Verbindung zustande.
+
+**Dateien von OsmoLink auf dem Edge** (der Edge verschiebt die PRG selbst):
+`Garmin\Apps\Media\OSMOLINK.PRG`, `Garmin\Apps\SETTINGS\OSMOLINK.SET`,
+`Garmin\Apps\DATA\MEDIA\OBJSTORE\OSMOLINK\OSMOLINK.SEN`, `Garmin\Apps\LOGS\OSMOLINK.TXT`.
+Der Nutzer löscht sie selbst.
+
