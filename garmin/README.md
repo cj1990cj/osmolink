@@ -282,3 +282,13 @@ trotzdem an, darum sah alles gut aus.
 **Nicht geprüft:** GPS mit der neuen Version auf der Uhr und im Dashboard. Der
 Simulator lieferte ohne abgespielte Fahrt keine Position.
 
+### Edge 1050: erste Installation (19.12.2026)
+
+- Stand `efec981` für `edge1050` gebaut, 8 Tests im Simulator (Gerät edge1050) bestanden.
+- `OSMOLINK.PRG` per USB (MTP) nach `Garmin\Apps` kopiert, zurückgelesen und mit dem
+  Bau verglichen (gleiche Prüfsumme).
+- Leere `OSMOLINK.TXT` in `Garmin\Apps\LOGS` angelegt (0 Bytes).
+- Der Edge zeigt die Datei-Zeiten eine Stunde früher als der PC.
+- **Nicht geprüft:** das Feld auf dem echten Edge (Anzeige, Verbinden, Einstellungen,
+  Log). Der Edge hat seine eigene Kennung, die Kamera fragt beim ersten Mal nach dem Code.
+
