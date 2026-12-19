@@ -314,3 +314,31 @@ A = Scan aus, 20 s warten (wie bisher). B = Scan aus, 60 s warten. C = Scan blei
 an, 30 s warten. Im Log: «Verbinde (pairDevice), Weg …», «Verbunden nach … s mit
 Weg …» oder «Kein Verbindungs-Rueckruf nach … s mit Weg …, isConnected …».
 
+### Edge 1050, zweiter Test und Forumsberichte (19.12.2026)
+
+**Gerät:** Edge 1050, Teilenummer 006-B4440-00, `SoftwareVersion` 3322 (aus
+`GarminDevice.xml`; **Annahme:** entspricht Firmware 33.22).
+
+**Log (Build `9ec9ea6`, nach Neustart von Edge und Kamera):**
+- Weg A: kein Rückruf nach 20 s, `isConnected nein`.
+- Weg B: kein Rückruf nach 60 s, `isConnected nein`.
+- Weg C wurde nicht mehr probiert (Aktivität nach ca. 2 Minuten beendet).
+- Kamera wurde jedes Mal gefunden. Kein Code an der Kamera (Angabe des Nutzers).
+
+**Garmin-Forum (gelesen 19.12.2026):**
+- Fehlerbericht CIQQA-4711 «pairDevice() never connects to an unencrypted BLE
+  peripheral» (8.9.2026, Status «Acknowledged», keine Antwort von Garmin, keine
+  Firmware mit Korrektur genannt). Gemeldet für Fenix 7 Pro, Fenix 8 AMOLED 47 mm
+  (Firmware 24.20) und Instinct 3 Solar – dort ausdrücklich mit einer **DJI Osmo 360 II**.
+  Ohne Wirkung laut den Meldern: `SECURE_PAIR_BOND`, Wartezeiten bis 60 s, Neustart von
+  Uhr und Kamera, Handy-Verbindung an/aus, ältere SDK. Kein bestätigter Ausweg.
+- Thema 443722: Edge 840 (Firmware 31.33), Datenfeld, gleiche Erscheinung mit einer
+  Kamera, Abfrage «offene Verbindung» wurde bestätigt. Keine Lösung.
+- Der Edge 1050 wird in keinem der Berichte genannt.
+- https://forums.garmin.com/developer/connect-iq/i/bug-reports/pairdevice-never-connects-to-an-unencrypted-ble-peripheral----no-callback-no-exception-just-times-out
+- https://forums.garmin.com/developer/connect-iq/f/discussion/443722/bledelegate-after-pairdevice-returns-a-valid-device-no-onconnectedstatechanged-is-called-back
+
+**Einordnung:** Die Erscheinung auf dem Edge ist dieselbe wie im Fehlerbericht. Auf
+unserer Fenix 8 Solar 51 mm (Firmware 24.25) klappt die Verbindung dagegen seit dem
+Neustart (Tests 4 und 5), davor nicht. Warum, ist **nicht bekannt**.
+
