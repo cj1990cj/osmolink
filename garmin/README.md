@@ -292,3 +292,25 @@ Simulator lieferte ohne abgespielte Fahrt keine Position.
 - **Nicht geprüft:** das Feld auf dem echten Edge (Anzeige, Verbinden, Einstellungen,
   Log). Der Edge hat seine eigene Kennung, die Kamera fragt beim ersten Mal nach dem Code.
 
+### Edge 1050, erster Test: «Fehler: Verbindung» (19.12.2026)
+
+**Log (Build `efec981`):**
+- Die Kamera wird jedes Mal gefunden (Grund «Hersteller», Signal −34 bis −94).
+- 7 Versuche: `Verbinde (pairDevice), Geraet da`, danach kommt **kein**
+  Verbindungs-Rückruf. Nach 20 s bricht das Feld ab («Fehler: Verbindung»).
+- Auf der Fenix 8 kam der Rückruf mit demselben Code nach 3–5 s.
+- `Gekoppelte Geraete: 0`, kein Absturz, kein Eintrag in CIQ_LOG (Datei fehlt).
+- **Ursache nicht bekannt.** Unser Ablauf ist derselbe wie im Garmin-Beispiel
+  (NordicThingy52CoinCollector: Scan aus, dann `pairDevice`).
+
+**GPS auf dem Edge geht:** `GPS gueltig=ja guete=4`, das Paket im Log ergibt mit
+`gps_lesen` Position 47.xxxxx / 8.xxxxx, Zeit 25:33:53 (= 17:33:53 UTC + 8).
+Die Berechtigung `Positioning` wirkt also. Gesendet wurde nichts, weil keine Kamera
+verbunden war.
+
+**Neu (Versuch, keine gesicherte Korrektur):** Das Feld wechselt nach jedem
+Fehlschlag den Weg und merkt sich den, der funktioniert (`Storage`, Schlüssel `weg`):
+A = Scan aus, 20 s warten (wie bisher). B = Scan aus, 60 s warten. C = Scan bleibt
+an, 30 s warten. Im Log: «Verbinde (pairDevice), Weg …», «Verbunden nach … s mit
+Weg …» oder «Kein Verbindungs-Rueckruf nach … s mit Weg …, isConnected …».
+

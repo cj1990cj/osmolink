@@ -121,6 +121,15 @@ class Kamera {
     // ---- Fehlersuche: Zähler für die Anzeige und das Log ----
     hidden var mProfilOk = false;      // Rückruf «Profil angemeldet» ist gekommen
     hidden var mGesehen = 0;           // Scan-Ergebnisse insgesamt
+
+    // Weg zum Verbinden. Auf dem Edge 1050 kam mit Weg A kein Rückruf
+    // (Test 19.12.2026), Ursache unbekannt. Darum wechselt das Feld nach
+    // jedem Fehlschlag den Weg und merkt sich den, der funktioniert hat.
+    //   0 = A: Scan aus, verbinden, 20 s warten (so geht es auf der Fenix 8)
+    //   1 = B: Scan aus, verbinden, 60 s warten
+    //   2 = C: Scan bleibt an, verbinden, 30 s warten
+    hidden var mWeg = -1;              // -1 = noch nicht aus dem Speicher gelesen
+    hidden var mVerbindeStart = 0;
     hidden var mGeloggt as Array<String> = [] as Array<String>;   // schon protokollierte Geräte
     hidden var mScanStart = 0;
     hidden var mBondIndex = 0;         // nächstes gekoppeltes Gerät ohne Daten, das probiert wird
@@ -355,6 +364,16 @@ class Kamera {
                 if (mZustand == Z_ANMELDUNG && mAnmeldeModus == 0) {
                     mModus1 = true;     // keine Antwort auf Modus 0: nächstes Mal mit Code
                     log("Keine Antwort auf verify_mode 0, naechster Versuch mit verify_mode 1");
+                }
+                if (mZustand == Z_VERBINDE && mWeg >= 0) {
+                    var verbunden = "?";
+                    try {
+                        verbunden = (mGeraet != null && mGeraet.isConnected()) ? "ja" : "nein";
+                    } catch (ex) {
+                    }
+                    log("Kein Verbindungs-Rueckruf nach " + ((jetzt - mVerbindeStart) / 1000) + " s mit Weg "
+                        + ["A", "B", "C"][mWeg] + ", isConnected " + verbunden + ". Naechster Versuch mit anderem Weg");
+                    mWeg = (mWeg + 1) % 3;
                 }
                 fehler(mZustand == Z_VERBINDE ? "Verbindung" : "Anmeldung");
             }
@@ -624,12 +643,25 @@ class Kamera {
             var grund = erkenne(e, name, roh);
             geraetLoggen(e, name, roh, grund);
             if (grund != null) {
-                scanAus();
+                if (mWeg < 0) {
+                    mWeg = 0;
+                    try {
+                        var w = Application.Storage.getValue("weg");
+                        if (w instanceof Lang.Number && w >= 0 && w <= 2) {
+                            mWeg = w;
+                        }
+                    } catch (ex) {
+                    }
+                }
+                if (mWeg != 2) {
+                    scanAus();
+                }
                 mZustand = Z_VERBINDE;
-                mFrist = System.getTimer() + 20000;
+                mVerbindeStart = System.getTimer();
+                mFrist = mVerbindeStart + ((mWeg == 1) ? 60000 : ((mWeg == 2) ? 30000 : 20000));
                 try {
                     mGeraet = BluetoothLowEnergy.pairDevice(e);
-                    log("Verbinde (pairDevice), Geraet " + ((mGeraet != null) ? "da" : "null"));
+                    log("Verbinde (pairDevice), Weg " + ["A", "B", "C"][mWeg] + ", Geraet " + ((mGeraet != null) ? "da" : "null"));
                 } catch (ex) {
                     log("pairDevice: Ausnahme " + ex.getErrorMessage());
                     mGeraet = null;
@@ -645,6 +677,15 @@ class Kamera {
     function beiVerbindung(geraet, zustand) {
         log("Verbindungs-Rueckruf, Zustand " + zustand);
         if (zustand == BluetoothLowEnergy.CONNECTION_STATE_CONNECTED) {
+            scanAus();
+            if (mZustand == Z_VERBINDE && mWeg >= 0) {
+                log("Verbunden nach " + ((System.getTimer() - mVerbindeStart) / 1000.0).format("%.1f")
+                    + " s mit Weg " + ["A", "B", "C"][mWeg]);
+                try {
+                    Application.Storage.setValue("weg", mWeg);
+                } catch (ex) {
+                }
+            }
             mGeraet = geraet;
             einrichten();
         } else if (zustand == BluetoothLowEnergy.CONNECTION_STATE_DISCONNECTED) {
