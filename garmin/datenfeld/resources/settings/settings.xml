@@ -12,4 +12,10 @@
     <setting propertyKey="@Properties.stoppSek" title="@Strings.StoppSekTitel">
         <settingConfig type="numeric" min="10" max="600"/>
     </setting>
+    <setting propertyKey="@Properties.stoppEnde" title="@Strings.StoppEndeTitel">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.Nein</listEntry>
+            <listEntry value="1">@Strings.Ja</listEntry>
+        </settingConfig>
+    </setting>
 </settings>

@@ -54,6 +54,8 @@ class OsmoFeld extends WatchUi.DataField {
     hidden var mModus = MODUS_NUR_VERBINDEN;
     hidden var mAuto;                  // Rechnung für «Automatisch nach Tempo»
     hidden var mRecVorher = null;      // letzter bekannter Stand, für die Vibration
+    hidden var mSitzung = false;       // Aktivität gestartet und noch nicht beendet (Pause zählt dazu)
+    hidden var mHinweisBis = 0;        // so lange «Aufnahme läuft weiter» zeigen
 
     function initialize(kamera) {
         DataField.initialize();
@@ -66,28 +68,32 @@ class OsmoFeld extends WatchUi.DataField {
     // ------------------------------------------------------------------
 
     function compute(info) {
-        // Aufnahme läuft, solange die Aktivität läuft oder pausiert ist.
-        // Erst bei «Stopp» wird die Aufnahme beendet.
+        // Eine Pause (Timer gestoppt oder Auto-Pause) beendet die Aufnahme nie.
+        // Die Aktivität ist erst zu Ende, wenn der Timer «aus» ist
+        // (gespeichert oder verworfen).
         var ts = info.timerState;
         mAktiv = (ts != null && (ts == Activity.TIMER_STATE_ON || ts == Activity.TIMER_STATE_PAUSED));
         mModus = Einstellung.modus();
-        if (mModus == MODUS_AKTIVITAET) {
-            mKamera.setzeSoll(mAktiv);
-        } else if (mModus == MODUS_TEMPO) {
-            if (!mAktiv) {
-                mAuto.zuruecksetzen();
-                mKamera.setzeSoll(false);
-            } else {
-                // Bei Auto-Pause gilt das Tempo als 0
-                var kmh = 0.0;
-                if (ts == Activity.TIMER_STATE_ON && info.currentSpeed != null) {
-                    kmh = info.currentSpeed * 3.6;
-                }
+        if (ts != null && ts != Activity.TIMER_STATE_OFF) {
+            mSitzung = true;
+        } else if (mSitzung) {
+            aktivitaetEnde();
+        }
+        if (mModus == MODUS_NUR_VERBINDEN) {
+            // Das Feld steuert die Aufnahme nie, weder Start noch Stopp.
+            mKamera.loslassen();
+        } else if (mSitzung) {
+            if (mModus == MODUS_AKTIVITAET) {
+                mKamera.setzeSoll(true);
+            } else if (ts == Activity.TIMER_STATE_ON) {
+                var kmh = (info.currentSpeed != null) ? info.currentSpeed * 3.6 : 0.0;
                 mKamera.setzeSoll(mAuto.schritt(kmh, System.getTimer(),
                     Einstellung.startKmh(), Einstellung.stoppSek()));
+            } else {
+                // Pause: Die Rechnung nach Tempo ruht, die Aufnahme bleibt wie sie ist.
+                mAuto.anhalten();
             }
         }
-        // «Nur verbinden»: Die Aufnahme wird hier nicht gesteuert.
         mKamera.tick();
         vibrierenBeiWechsel();
 
@@ -107,23 +113,56 @@ class OsmoFeld extends WatchUi.DataField {
     // Die Ereignisse der Aktivität lösen sofort eine Prüfung aus (nicht erst
     // beim nächsten compute). Der Zustand selbst kommt aus info.timerState.
     function onTimerStart() {
+        mSitzung = true;
         if (Einstellung.modus() == MODUS_AKTIVITAET) {
             mKamera.setzeSoll(true);
             mKamera.tick();
         }
     }
 
-    // In jedem Modus: Stoppt die Aktivität, endet auch eine laufende Aufnahme.
+    // Pause: Die Aufnahme läuft in jedem Modus weiter. Nichts tun.
     function onTimerStop() {
-        mAuto.zuruecksetzen();
-        mKamera.stoppErzwingen();
-        mKamera.tick();
+        mKamera.log("Aktivitaet pausiert, Aufnahme bleibt unveraendert");
     }
 
+    // Aktivität gespeichert oder verworfen.
     function onTimerReset() {
+        aktivitaetEnde();
+    }
+
+    // Ende der Aktivität (nicht Pause). Die Aufnahme wird nur gestoppt, wenn
+    // das eingestellt ist und das Feld die Aufnahme steuert. Läuft sie
+    // weiter, gibt es einen Hinweis und eine Vibration.
+    hidden function aktivitaetEnde() {
+        if (!mSitzung) {
+            return;
+        }
+        mSitzung = false;
         mAuto.zuruecksetzen();
-        mKamera.stoppErzwingen();
+        var stoppen = (Einstellung.modus() != MODUS_NUR_VERBINDEN) && Einstellung.stoppBeiEnde();
+        var laeuft = (mKamera.nimmtAuf() == true);
+        if (stoppen) {
+            mKamera.stoppErzwingen();
+        } else {
+            mKamera.loslassen();
+        }
+        mKamera.log("Aktivitaet beendet: Aufnahme " + (laeuft ? "laeuft" : "laeuft nicht")
+            + ", " + (stoppen ? "wird gestoppt" : "wird nicht gestoppt"));
         mKamera.tick();
+        if (laeuft && !stoppen) {
+            mHinweisBis = System.getTimer() + 15000;
+            try {
+                if (Attention has :vibrate) {
+                    Attention.vibrate([new Attention.VibeProfile(100, 300),
+                                       new Attention.VibeProfile(0, 150),
+                                       new Attention.VibeProfile(100, 300)]);
+                } else if (Attention has :playTone) {
+                    Attention.playTone(Attention.TONE_ALERT_HI);
+                }
+            } catch (e) {
+            }
+            WatchUi.requestUpdate();
+        }
     }
 
     // Kurze Vibration (Edge: Ton), wenn die Aufnahme startet oder stoppt.
@@ -328,13 +367,21 @@ class OsmoFeld extends WatchUi.DataField {
             punkt = false;
         }
 
+        // Hinweis nach dem Ende der Aktivität
+        var hinweis = !warnung && System.getTimer() < mHinweisBis;
+        if (hinweis) {
+            zeile1 = "Aufnahme läuft weiter";
+            zeile2 = "ohne GPS";
+            punkt = false;
+        }
+
         dc.setColor(schrift, hintergrund);
         dc.clear();
         var mitte = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
 
         // Grosses Feld (z. B. Edge 1050 mit 1 oder 2 Feldern): zusätzliche Zeilen.
         // Die Auswahl richtet sich nach der Grösse des Felds, nicht nach dem Gerät.
-        if (!warnung && zustand == Z_BEREIT && b >= GROSS_AB && h >= GROSS_AB) {
+        if (!warnung && !hinweis && zustand == Z_BEREIT && b >= GROSS_AB && h >= GROSS_AB) {
             var klein = Graphics.FONT_SMALL;
             var gross = Graphics.FONT_LARGE;
             var fhK = dc.getFontHeight(klein);

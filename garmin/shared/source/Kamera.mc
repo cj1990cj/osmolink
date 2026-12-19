@@ -18,10 +18,12 @@
 // github.com/H8361/garmin_connect_dji, siehe docs/garmin-notizen.md.
 // ============================================================================
 
+import Toybox.Application;
 import Toybox.BluetoothLowEnergy;
 import Toybox.Lang;
 import Toybox.Math;
 import Toybox.System;
+import Toybox.Time;
 
 // Zustände der Verbindung
 const Z_AUS = 0;          // noch nicht gestartet
@@ -94,6 +96,13 @@ class Kamera {
     var mAkku = null;              // Akku der Kamera in %, null = unbekannt
     var mRestSek = null;           // restliche Aufnahmezeit laut Kamera in Sekunden, null = unbekannt
     var mAnmeldeStart = 0;         // Beginn der Anmeldung (System.getTimer)
+
+    // ---- Eigene Kennung und Kopplung (bleiben im Speicher der Uhr) ----
+    hidden var mGeraeteId = null;  // device_id in der Anmeldung
+    hidden var mAdresse = null;    // mac_addr in der Anmeldung, 6 Bytes
+    hidden var mGekoppelt = false; // die Kamera hat uns schon einmal angenommen
+    hidden var mModus1 = false;    // nächste Anmeldung mit verify_mode 1 (nach Ablehnung)
+    hidden var mAnmeldeModus = 0;  // verify_mode der laufenden Anmeldung
     var mRecFehler = false;        // Start/Stopp wurde mehrmals nicht bestätigt
 
     // ---- Bluetooth ----
@@ -240,8 +249,17 @@ class Kamera {
         }
     }
 
+    // Die Aufnahme nicht mehr steuern: Eine laufende Aufnahme läuft weiter,
+    // es geht kein Start und kein Stopp mehr an die Kamera.
+    function loslassen() {
+        mSoll = false;
+        mHabenGestartet = false;
+        mRecVersuche = 0;
+        mRecFehler = false;
+    }
+
     // Beendet eine laufende Aufnahme auf jeden Fall, auch wenn sie von Hand
-    // an der Kamera gestartet wurde (für «Aktivität gestoppt»).
+    // an der Kamera gestartet wurde (für «Aktivität beendet», falls eingestellt).
     function stoppErzwingen() {
         if (nimmtAuf() == true) {
             mHabenGestartet = true;
@@ -329,6 +347,10 @@ class Kamera {
             }
         } else if (mZustand == Z_VERBINDE || mZustand == Z_ANMELDUNG) {
             if (jetzt > mFrist) {
+                if (mZustand == Z_ANMELDUNG && mAnmeldeModus == 0) {
+                    mModus1 = true;     // keine Antwort auf Modus 0: nächstes Mal mit Code
+                    log("Keine Antwort auf verify_mode 0, naechster Versuch mit verify_mode 1");
+                }
                 fehler(mZustand == Z_VERBINDE ? "Verbindung" : "Anmeldung");
             }
         } else if (mZustand == Z_BEREIT) {
@@ -656,18 +678,91 @@ class Kamera {
             mBeschaeftigt = true;
             mSeitWann = System.getTimer();
 
-            // Anmeldung: verify_mode 1. Eine neue Kamera zeigt den Code,
-            // eine bekannte nimmt nach ca. 3 s ohne Code an (Test 19.12.2026).
-            mCode = (Math.rand() & 0x7FFFFFFF) % 10000;
-            mZustand = Z_ANMELDUNG;
-            mAnmeldeStart = System.getTimer();
-            mFrist = mAnmeldeStart + 35000;
-            einreihen(Dji.paket(0x00, 0x19, Dji.CMD_ANTWORT_PFLICHT,
-                Dji.nutzdatenVerbinden(1, mCode), naechsteSeq()));
-            log("Anmeldung gesendet, Code " + mCode);
+            anmelden();
         } catch (e) {
             log("Einrichten: Ausnahme " + e.getErrorMessage());
             fehler("Einrichten");
+        }
+    }
+
+    // Eigene Kennung (device_id und Adresse) einmal erzeugen und in der Uhr
+    // speichern. Sie muss bei jedem Start gleich sein, sonst kennt uns die
+    // Kamera nicht wieder (Annahme, siehe docs/protokoll-zusammenfassung.md).
+    hidden function ladeKennung() {
+        if (mGeraeteId != null && mAdresse != null) {
+            return;
+        }
+        var id = null;
+        var adr = null;
+        var gek = null;
+        try {
+            id = Application.Storage.getValue("gid");
+            adr = Application.Storage.getValue("mac");
+            gek = Application.Storage.getValue("gekoppelt");
+        } catch (e) {
+            log("Speicher lesen: Ausnahme " + e.getErrorMessage());
+        }
+        if (id instanceof Lang.Number && adr instanceof Lang.Array && adr.size() == 6) {
+            mGeraeteId = id;
+            mAdresse = new [6]b;
+            for (var i = 0; i < 6; i++) {
+                mAdresse[i] = (adr[i] as Lang.Number) & 0xFF;
+            }
+            mGekoppelt = (gek == true);
+            log("Kennung geladen: ID " + mGeraeteId.format("%08X") + ", Adresse " + hex(mAdresse, 6)
+                + ", gekoppelt " + (mGekoppelt ? "ja" : "nein"));
+            return;
+        }
+        Math.srand(Time.now().value() ^ System.getTimer());
+        mGeraeteId = ((Math.rand() & 0xFFFF) << 16) | (Math.rand() & 0xFFFF);
+        mAdresse = new [6]b;
+        var liste = new [6];
+        for (var i = 0; i < 6; i++) {
+            mAdresse[i] = Math.rand() & 0xFF;
+            liste[i] = mAdresse[i];
+        }
+        mGekoppelt = false;
+        var gespeichert = false;
+        try {
+            Application.Storage.setValue("gid", mGeraeteId);
+            Application.Storage.setValue("mac", liste);
+            Application.Storage.setValue("gekoppelt", false);
+            gespeichert = true;
+        } catch (e) {
+            log("Speicher schreiben: Ausnahme " + e.getErrorMessage());
+        }
+        log("Kennung NEU erzeugt: ID " + mGeraeteId.format("%08X") + ", Adresse " + hex(mAdresse, 6)
+            + ", gespeichert " + (gespeichert ? "ja" : "NEIN"));
+    }
+
+    // Anmeldung senden. Zuerst verify_mode 0 (Kamera schaut nach, ob sie uns
+    // kennt). verify_mode 1 (mit Code) nur bei der allerersten Kopplung oder
+    // wenn die Kamera Modus 0 vorher abgelehnt hat.
+    hidden function anmelden() {
+        ladeKennung();
+        mAnmeldeModus = (mGekoppelt && !mModus1) ? 0 : 1;
+        mModus1 = false;
+        mCode = (Math.rand() & 0x7FFFFFFF) % 10000;
+        mZustand = Z_ANMELDUNG;
+        mAnmeldeStart = System.getTimer();
+        mFrist = mAnmeldeStart + 35000;
+        einreihen(Dji.paket(0x00, 0x19, Dji.CMD_ANTWORT_PFLICHT,
+            Dji.nutzdatenVerbinden(mGeraeteId, mAdresse, mAnmeldeModus, mCode), naechsteSeq()));
+        log("Anmeldung gesendet: verify_mode " + mAnmeldeModus + ", Code " + mCode
+            + ", ID " + mGeraeteId.format("%08X") + ", Adresse " + hex(mAdresse, 6));
+    }
+
+    // Die Kamera hat abgelehnt. War es Modus 0, sofort noch einmal mit
+    // Modus 1 (Code) versuchen. Sonst Fehler und später neu suchen.
+    hidden function abgelehnt(grund) {
+        var sek = (System.getTimer() - mAnmeldeStart) / 1000.0;
+        log("Kamera lehnt ab: " + grund + ", verify_mode " + mAnmeldeModus + ", nach " + sek.format("%.1f") + " s");
+        if (mAnmeldeModus == 0) {
+            mModus1 = true;     // gilt auch, falls die Verbindung jetzt abbricht
+            log("Neuer Versuch mit verify_mode 1 (Code)");
+            anmelden();
+        } else {
+            fehler("Abgelehnt");
         }
     }
 
@@ -835,7 +930,7 @@ class Kamera {
             if (istAntwort) {
                 // Sofortige Antwort auf unsere Anfrage: ret_code an Stelle 4
                 if (mZustand == Z_ANMELDUNG && nLen >= 5 && mPuffer[d + 4] != 0) {
-                    fehler("Abgelehnt");
+                    abgelehnt("ret_code " + mPuffer[d + 4]);
                 }
             } else if (mZustand == Z_ANMELDUNG && nLen >= 29) {
                 // Anfrage der Kamera: verify_mode 2, verify_data 0 = erlaubt
@@ -844,7 +939,20 @@ class Kamera {
                 if (modus == 2 && daten == 0) {
                     // Antwort mit derselben Laufnummer
                     einreihen(Dji.paket(0x00, 0x19, Dji.ACK_OHNE_ANTWORT,
-                        Dji.nutzdatenVerbindenAntwort(), seq));
+                        Dji.nutzdatenVerbindenAntwort(mGeraeteId), seq));
+                    var ms = System.getTimer() - mAnmeldeStart;
+                    // Ob die Kamera den Code gezeigt hat, meldet sie nicht.
+                    // Wir schliessen es aus der Zeit: unter 8 s = ohne Code.
+                    log("Kamera nimmt an: verify_mode " + mAnmeldeModus + ", nach " + (ms / 1000.0).format("%.1f") + " s, "
+                        + ((ms < 8000) ? "ohne Code (Annahme aus der Zeit)" : "vermutlich mit Code bestaetigt"));
+                    if (!mGekoppelt) {
+                        mGekoppelt = true;
+                        try {
+                            Application.Storage.setValue("gekoppelt", true);
+                        } catch (e) {
+                            log("Speicher schreiben: Ausnahme " + e.getErrorMessage());
+                        }
+                    }
                     mZustand = Z_BEREIT;
                     mIst = null;
                     mRecVersuche = 0;
@@ -852,7 +960,7 @@ class Kamera {
                     mStatusNaechster = System.getTimer() + 1000;
                     log("bereit");
                 } else {
-                    fehler("Abgelehnt");
+                    abgelehnt("verify_mode " + modus + ", verify_data " + daten);
                 }
             }
         } else if (cmdSet == 0x1D && cmdId == 0x03 && istAntwort) {

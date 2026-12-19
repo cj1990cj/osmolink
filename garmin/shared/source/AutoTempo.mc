@@ -23,6 +23,11 @@ class AutoTempo {
         mLangsamSeit = null;
     }
 
+    // Pause der Aktivität: Die Stillstand-Uhr beginnt danach neu.
+    function anhalten() {
+        mLangsamSeit = null;
+    }
+
     // kmh: aktuelles Tempo. jetztMs: laufende Zeit in Millisekunden.
     // Gibt zurück, ob aufgenommen werden soll.
     function schritt(kmh, jetztMs, startKmh, stoppSek) {

@@ -372,7 +372,7 @@ Behoben: Der Sammler prüft jetzt zuerst die CRC-16 des Kopfs (`tools/dji_protoc
 mit Test). Dasselbe muss die Garmin-App tun.
 
 **Folgen für die Garmin-App**
-- Die Garmin-App sendet `verify_mode = 1` (am PC getestet). Modus 0 ginge laut Telemet-Test ebenfalls.
+- Die Garmin-App sendet seit 19.12.2026 zuerst `verify_mode = 0`, nur bei der ersten Kopplung oder nach Ablehnung `1`, mit eigener gespeicherter Kennung (siehe `garmin/README.md`). Vorher immer `1`.
   Wichtig ist, den Code an der Kamera innert ca. 20 s zu bestätigen.
   **Annahme:** Die Kamera erkennt uns an `device_id` + `mac_addr` der Anfrage wieder.
   Die App muss darum immer dieselben Werte senden.

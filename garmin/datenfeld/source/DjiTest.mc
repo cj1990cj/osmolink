@@ -60,7 +60,7 @@ function testPaketWieDoku(logger as Test.Logger) as Boolean {
 function testVerbindungsanfrage(logger as Test.Logger) as Boolean {
     var soll = TestHilfe.hexZuBytes("AA330002000000000100982F00197856341206383456789ABC0000000000000000"
         + "0000000000000000FE1F00000000796C667C");
-    var p = Dji.paket(0x00, 0x19, Dji.CMD_ANTWORT_PFLICHT, Dji.nutzdatenVerbinden(0, 0x1FFE), 1);
+    var p = Dji.paket(0x00, 0x19, Dji.CMD_ANTWORT_PFLICHT, Dji.nutzdatenVerbinden(Dji.DEMO_GERAETE_ID, Dji.DEMO_ADRESSE, 0, 0x1FFE), 1);
     return p.size() == 51 && TestHilfe.gleich(p, soll);
 }
 
@@ -118,7 +118,14 @@ function testAutoTempo(logger as Test.Logger) as Boolean {
     ok = ok && !a.schritt(0.0, 130000, 8, 60);     // 60 s: Stopp
     ok = ok && !a.schritt(5.0, 131000, 8, 60);     // unter der Start-Schwelle
     ok = ok && a.schritt(12.0, 132000, 8, 60);     // wieder Start
+    // Pause der Aktivität: Die Stillstand-Uhr beginnt danach neu
+    ok = ok && a.schritt(0.0, 133000, 8, 60);      // Stillstand beginnt
+    a.anhalten();                                  // 10 Minuten Pause
+    ok = ok && a.schritt(0.0, 733000, 8, 60);      // läuft weiter, Uhr beginnt neu
+    ok = ok && a.schritt(0.0, 792000, 8, 60);      // 59 s
+    ok = ok && !a.schritt(0.0, 793000, 8, 60);     // 60 s: Stopp
+    ok = ok && a.schritt(12.0, 794000, 8, 60);
     a.zuruecksetzen();
-    ok = ok && !a.schritt(5.0, 133000, 8, 60);
+    ok = ok && !a.schritt(5.0, 795000, 8, 60);
     return ok;
 }

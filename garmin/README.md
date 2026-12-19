@@ -182,8 +182,7 @@ Hintergründe, Entscheidungen und Risiken: `docs/garmin-notizen.md`.
 | Mit Aktivität | Aufnahme läuft mit der Aktivität. Nur hier gibt es die Warnung «KEINE AUFNAHME». |
 | Automatisch nach Tempo | Start ab 8 km/h, Stopp nach 60 s unter 3 km/h (beides einstellbar). |
 
-In jedem Modus: GPS wird gesendet, sobald die Kamera verbunden ist. Stoppt die
-Aktivität, endet eine laufende Aufnahme. Start und Stopp der Aufnahme vibrieren kurz
+In jedem Modus: GPS wird gesendet, sobald die Kamera verbunden ist. Start und Stopp der Aufnahme vibrieren kurz
 (Edge: Ton). Die Warnung «KAMERA WEG» kommt, wenn die Verbindung während der
 Aktivität länger als 10 s fehlt.
 
@@ -211,3 +210,40 @@ mit Position, Tempo, Höhe und dem Paket als Hex (lesbar mit `gps_lesen` in
 nur: Die Uhr sendet. Die Status-Meldung der Kamera hat laut Doku **kein** Feld, das
 den GPS-Empfang bestätigt. Das Abspielen einer Fahrt im Simulator
 (Simulation → Activity Data) liess sich nicht automatisch starten und ist offen.
+
+### Anmeldung ohne Code und Ende der Aktivität (19.12.2026, nach Test 4)
+
+**Beobachtung:** Die Kamera verlangte bei jeder Verbindung mit der Fenix 8 den Code.
+
+**Was vorher war:** Die Uhr sendete immer `verify_mode = 1` und dieselbe Kennung wie
+das PC-Skript und die DJI-Demo (`0x12345678`, `38:34:56:78:9A:BC`). Die Kennung war
+also schon bei jedem Start gleich. Warum die Kamera trotzdem den Code verlangte, ist
+**nicht bekannt**.
+
+**Neu:**
+- Die Uhr erzeugt einmal eine eigene Kennung (device_id und Adresse) und speichert
+  sie (`Application.Storage`, Schlüssel `gid`, `mac`). Sie bleibt bei jedem Start gleich.
+  **Annahme:** Die Kamera nimmt jede device_id an (bisher nur `0x12345678` getestet).
+- Allererste Kopplung: `verify_mode = 1` (Code). Hat die Kamera einmal angenommen
+  (Schlüssel `gekoppelt`), kommt zuerst immer `verify_mode = 0`. Lehnt die Kamera das
+  ab, folgt sofort ein Versuch mit `verify_mode = 1`.
+- Im Log: «Anmeldung gesendet: verify_mode …», «Kamera nimmt an: verify_mode …, nach
+  … s, ohne Code» oder «Kamera lehnt ab: …». Ob die Kamera den Code gezeigt hat,
+  meldet sie nicht. Das Log schliesst es aus der Zeit (unter 8 s = ohne Code).
+- Wegen der neuen Kennung fragt die Kamera beim nächsten Verbinden **einmal** nach
+  dem Code.
+- Wird das Feld auf der Uhr gelöscht und neu installiert, kann der Speicher weg sein
+  (nicht geprüft). Dann gibt es eine neue Kennung und einmal den Code.
+
+**Aufnahme endet nicht mehr mit der Aktivität:**
+- Pause (Timer gestoppt oder Auto-Pause): Die Aufnahme läuft in allen Modi weiter.
+  Im Modus «Automatisch nach Tempo» ruht die Rechnung während der Pause.
+- «Nur verbinden»: Das Feld sendet nie Start oder Stopp.
+- Neue Einstellung «Stopp bei Ende» (Ja/Nein, Standard Nein) für die anderen zwei
+  Modi. Ende heisst Speichern oder Verwerfen, nicht Pause.
+- Läuft die Aufnahme beim Ende weiter: Hinweis «Aufnahme läuft weiter / ohne GPS»
+  (15 s) und Vibration. **Nicht geprüft:** ob die Uhr das Feld nach dem Speichern
+  noch lange genug zeigt.
+
+Geprüft: 7 Tests im Simulator, Bau für beide Geräte. Anmeldung und Ende der
+Aktivität sind **nicht** mit Kamera und Uhr geprüft.

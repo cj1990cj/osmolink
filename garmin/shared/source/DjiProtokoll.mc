@@ -21,8 +21,11 @@ module Dji {
     const CMD_ANTWORT_PFLICHT = 0x02;
     const ACK_OHNE_ANTWORT = 0x20;    // Antwort-Paket (Bit 5 gesetzt)
 
-    // Eigene Kennung, gleich wie im PC-Skript (tools/osmo_test.py)
-    const EIGENE_GERAETE_ID = 0x12345678;
+    // Kennung der DJI-Demo und des PC-Skripts (tools/osmo_test.py). Nur noch für
+    // die Tests: Die Uhr erzeugt ihre eigene Kennung einmal und speichert sie
+    // (siehe Kamera.mc, ladeKennung).
+    const DEMO_GERAETE_ID = 0x12345678;
+    const DEMO_ADRESSE = [0x38, 0x34, 0x56, 0x78, 0x9A, 0xBC]b;
 
     // device_id im Aufnahme-Befehl (aus dem DJI-Code, an der Osmo 360 II getestet)
     const AUFNAHME_GERAETE_ID = 0x33FF0000;
@@ -110,13 +113,19 @@ module Dji {
 
     // Verbindungsanfrage 0x0019, 33 Bytes.
     // pruefModus 1 = Kamera zeigt bei unbekannter Fernsteuerung den Code.
-    function nutzdatenVerbinden(pruefModus as Number, pruefCode as Number) as ByteArray {
+    // pruefModus 0 = Kamera schaut nach, ob sie uns kennt.
+    // geraeteId und adresse (6 Bytes) sind unsere eigene Kennung.
+    function nutzdatenVerbinden(geraeteId as Number, adresse as ByteArray,
+            pruefModus as Number, pruefCode as Number) as ByteArray {
         var n = new [33]b;
-        n.encodeNumber(EIGENE_GERAETE_ID, Lang.NUMBER_FORMAT_UINT32,
-            { :offset => 0, :endianness => Lang.ENDIAN_LITTLE });
+        n[0] = geraeteId & 0xFF;
+        n[1] = (geraeteId >> 8) & 0xFF;
+        n[2] = (geraeteId >> 16) & 0xFF;
+        n[3] = (geraeteId >> 24) & 0xFF;
         n[4] = 6;                       // Länge der Adresse
-        n[5] = 0x38; n[6] = 0x34; n[7] = 0x56;      // eigene Adresse 38:34:56:78:9A:BC
-        n[8] = 0x78; n[9] = 0x9A; n[10] = 0xBC;     // (wie PC-Skript und DJI-Demo)
+        for (var i = 0; i < 6; i++) {
+            n[5 + i] = adresse[i];
+        }
         // 11-20 Rest der Adresse = 0, 21-24 fw_version = 0, 25 conidx = 0
         n[26] = pruefModus & 0xFF;
         n[27] = pruefCode & 0xFF;
@@ -126,10 +135,12 @@ module Dji {
     }
 
     // Antwort auf die Verbindungsanfrage der Kamera, 9 Bytes (ret_code 0 = OK).
-    function nutzdatenVerbindenAntwort() as ByteArray {
+    function nutzdatenVerbindenAntwort(geraeteId as Number) as ByteArray {
         var n = new [9]b;
-        n.encodeNumber(EIGENE_GERAETE_ID, Lang.NUMBER_FORMAT_UINT32,
-            { :offset => 0, :endianness => Lang.ENDIAN_LITTLE });
+        n[0] = geraeteId & 0xFF;
+        n[1] = (geraeteId >> 8) & 0xFF;
+        n[2] = (geraeteId >> 16) & 0xFF;
+        n[3] = (geraeteId >> 24) & 0xFF;
         return n;
     }
 

@@ -5,6 +5,8 @@
     <property id="startKmh" type="number">8</property>
     <!-- Automatisch nach Tempo: Stopp nach so vielen Sekunden unter 3 km/h -->
     <property id="stoppSek" type="number">60</property>
+    <!-- Aufnahme beim Ende der Aktivität (Speichern/Verwerfen) stoppen: 0 = nein, 1 = ja -->
+    <property id="stoppEnde" type="number">0</property>
     <!-- 1 = Demo fÃ¼r Bildschirmfotos im Simulator (kein Bluetooth). Im Normalfall 0. -->
     <property id="demo" type="number">0</property>
 </properties>

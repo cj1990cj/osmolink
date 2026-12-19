@@ -1,7 +1,7 @@
 // ============================================================================
 // Einstellungen.mc – Einstellungen des Datenfelds, direkt auf dem Gerät.
 //
-// Drei Zeilen. Ein Druck auf eine Zeile schaltet zum nächsten Wert weiter.
+// Vier Zeilen. Ein Druck auf eine Zeile schaltet zum nächsten Wert weiter.
 // Die Werte liegen in den «Properties» der App (auch über die Connect-IQ-App
 // änderbar, sobald das Feld aus dem Store kommt).
 // ============================================================================
@@ -50,6 +50,11 @@ module Einstellung {
         return lies("stoppSek", 60);
     }
 
+    // Aufnahme beim Ende der Aktivität (Speichern/Verwerfen) stoppen?
+    function stoppBeiEnde() as Boolean {
+        return lies("stoppEnde", 0) == 1;
+    }
+
     function modusText(m as Number) as String {
         if (m == MODUS_AKTIVITAET) {
             return "Mit Aktivität";
@@ -77,6 +82,7 @@ class EinstellMenu extends WatchUi.Menu2 {
         addItem(new WatchUi.MenuItem("Aufnahme", Einstellung.modusText(Einstellung.modus()), :modus, null));
         addItem(new WatchUi.MenuItem("Auto: Start ab", Einstellung.startKmh().format("%d") + " km/h", :start, null));
         addItem(new WatchUi.MenuItem("Auto: Stopp nach", Einstellung.stoppSek().format("%d") + " s Stillstand", :stopp, null));
+        addItem(new WatchUi.MenuItem("Stopp bei Ende", Einstellung.stoppBeiEnde() ? "Ja" : "Nein", :ende, null));
     }
 }
 
@@ -100,6 +106,10 @@ class EinstellDelegate extends WatchUi.Menu2InputDelegate {
             var t = Einstellung.naechster(Einstellung.STOPP_WERTE, Einstellung.stoppSek());
             Einstellung.schreibe("stoppSek", t);
             zeile.setSubLabel(t.format("%d") + " s Stillstand");
+        } else if (id == :ende) {
+            var ja = !Einstellung.stoppBeiEnde();
+            Einstellung.schreibe("stoppEnde", ja ? 1 : 0);
+            zeile.setSubLabel(ja ? "Ja" : "Nein");
         }
         WatchUi.requestUpdate();
     }
