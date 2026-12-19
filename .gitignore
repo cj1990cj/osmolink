@@ -62,3 +62,6 @@ desktop.ini
 
 # Lokale Claude-Einstellungen
 .claude/settings.local.json
+
+# Lokale Kopien fremder Referenz-Projekte (DJI-Demo usw.)
+/referenz/
