@@ -59,7 +59,8 @@ STUECK_GROESSE = 20             # Für den Garmin-Test: Pakete in 20-Byte-Stück
 
 # verify_mode der Verbindungsanfrage: 1 = erste Kopplung, Kamera zeigt immer den Code
 # (protocol_data_segment.md). 0 = Kamera prüft selbst, ob sie uns kennt.
-# Test 19.12.2026: Mit 0 lehnte die Osmo 360 II nach 20 s ab, ohne Code anzuzeigen.
+# Beide Werte funktionieren an der Osmo 360 II (0: Telemet am Handy, 1: dieses Skript).
+# Wichtig: den Code an der Kamera innert ca. 20 s bestätigen, sonst lehnt sie ab.
 PRUEF_MODUS = 1
 
 LOG_ORDNER = Path(__file__).resolve().parent.parent / "mitschnitte"

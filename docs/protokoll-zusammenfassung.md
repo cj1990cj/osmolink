@@ -352,7 +352,7 @@ Test mit `tools/auto_test.py` am PC (Windows, bleak). Log: `mitschnitte/osmo_tes
 | Version (Befehl `0x0000`) | «OSMO360II SDK-v0.104-00.00.01.07» |
 | Werbe-Paket | Name «OSMO360». Hersteller-Daten `0x08AA`, an Stelle 2 steht `0xFA` (wie in der Doku). |
 | device_id | Die Kamera meldet `0x0000FF33`. Das ist in der DJI-Liste die Osmo Action 4, **nicht** `0xFF66`. Die Kennung taugt also nicht, um das Modell sicher zu erkennen. |
-| Erste Kopplung | Geht **nur mit `verify_mode = 1`**: Kamera zeigt den Code, Nutzer bestätigt. Mit `verify_mode = 0` (wie die DJI-Demo) lehnte sie nach ca. 20 s ab (`verify_data = 1`), ohne einen Code zu zeigen. |
+| Erste Kopplung | **`verify_mode = 0` funktioniert** (Telemet 0.1.31 auf Samsung S25 Ultra: gekoppelt, Akku sichtbar, 9.7 Pakete/s). **`verify_mode = 1` funktioniert** (PC-Skript: Kamera zeigt den Code, Nutzer bestätigt). **Korrektur:** Die frühere Aussage «geht nur mit 1» war falsch. Im PC-Test lehnte die Kamera mit Modus 0 zweimal nach ca. 20 s ab, aber auch der erste Versuch mit Modus 1 wurde so abgelehnt. **Annahme:** Der Code an der Kamera wurde in diesen Versuchen nicht rechtzeitig bestätigt. |
 | Wieder verbinden | Nach der ersten Kopplung nimmt die Kamera auch mit `verify_mode = 1` nach ca. 3 s an, ohne Code. |
 | Wartezeit | Ohne Bestätigung lehnt die Kamera nach ca. 20–23 s selbst ab. |
 | 20-Byte-Stücke | Funktionieren vollständig: Anmeldung, Aufnahme Start/Stopp (Antwort «OK»), 60 GPS-Pakete. |
@@ -371,7 +371,8 @@ Behoben: Der Sammler prüft jetzt zuerst die CRC-16 des Kopfs (`tools/dji_protoc
 mit Test). Dasselbe muss die Garmin-App tun.
 
 **Folgen für die Garmin-App**
-- Immer `verify_mode = 1` senden. Das deckt beide Fälle ab (neu und schon gekoppelt).
+- Die Garmin-App sendet `verify_mode = 1` (am PC getestet). Modus 0 ginge laut Telemet-Test ebenfalls.
+  Wichtig ist, den Code an der Kamera innert ca. 20 s zu bestätigen.
   **Annahme:** Die Kamera erkennt uns an `device_id` + `mac_addr` der Anfrage wieder.
   Die App muss darum immer dieselben Werte senden.
 - Beim Empfang `0x55`-Pakete überspringen und den Kopf per CRC-16 prüfen.

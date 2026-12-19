@@ -47,7 +47,7 @@ wird. Wir haben **keinen Code kopiert**, nur die Lösungswege übernommen (unten
 
 | Thema | Entscheidung | Grund |
 |---|---|---|
-| verify_mode | **Immer 1**, kein Versuch mit 0. | Kameratest 19.12.2026: Mit 0 lehnt die Osmo 360 II nach 20 s ab. Mit 1 klappt beides: erste Kopplung (Code) und Wiederverbinden (ca. 3 s, ohne Code). Ein Versuch mit 0 würde nur 20 s kosten. |
+| verify_mode | Immer 1, kein Versuch mit 0. | Am PC getestet: erste Kopplung (Code) und Wiederverbinden (ca. 3 s, ohne Code). **Korrektur 19.12.2026:** Modus 0 funktioniert auch (Telemet auf dem Handy). Die frühere Begründung «0 wird abgelehnt» war falsch; vermutlich wurde der Code nicht rechtzeitig bestätigt (Annahme). |
 | Eigene Kennung | Gleich wie im PC-Skript (`0x12345678`, `38:34:56:78:9A:BC`). | Einzige getestete Werte. **Annahme:** Die Kamera erkennt uns nur an diesen Werten. Dann kennt sie die Garmin-Geräte schon vom PC-Test und fragt evtl. nicht nach dem Code. |
 | Schreibart | Alles «with response», auch GPS. Abweichung von deiner Vorgabe «GPS ohne Antwort». | Die Referenz meldet Abstürze mit «without response». Die Warteschlange braucht den Rückruf. DJI sendet GPS im eigenen Test auch «with response» (`test/test_gps.c`). **Annahme:** Die 360 II nimmt GPS in Stücken «with response» an (am PC war GPS «without response»). |
 | GPS-Stau | Höchstens ein GPS-Paket in der Warteschlange. Ist das letzte noch nicht draussen, wird das neue weggelassen. | 66 Bytes = 4 Schreibvorgänge pro Sekunde. So kann sich nichts aufstauen. |
