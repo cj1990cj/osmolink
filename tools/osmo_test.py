@@ -57,6 +57,11 @@ GPS_DAUER_S = 60
 
 STUECK_GROESSE = 20             # Für den Garmin-Test: Pakete in 20-Byte-Stücken
 
+# verify_mode der Verbindungsanfrage: 1 = erste Kopplung, Kamera zeigt immer den Code
+# (protocol_data_segment.md). 0 = Kamera prüft selbst, ob sie uns kennt.
+# Test 19.12.2026: Mit 0 lehnte die Osmo 360 II nach 20 s ab, ohne Code anzuzeigen.
+PRUEF_MODUS = 1
+
 LOG_ORDNER = Path(__file__).resolve().parent.parent / "mitschnitte"
 
 
@@ -291,7 +296,7 @@ class OsmoTester:
 
         # Schritt 1: unsere Anfrage. verify_mode 0 = Kamera entscheidet selbst,
         # ob sie nachfragt (so macht es die DJI-Demo, key_logic.c Zeile 111).
-        anfrage = dji.nutzdaten_verbinden(EIGENE_GERAETE_ID, EIGENE_MAC, pruef_modus=0, pruef_code=code)
+        anfrage = dji.nutzdaten_verbinden(EIGENE_GERAETE_ID, EIGENE_MAC, pruef_modus=PRUEF_MODUS, pruef_code=code)
         antwort = await self._befehl(dji.CMD_VERBINDEN, dji.CMD_ANTWORT_PFLICHT, anfrage,
                                      "Verbindungsanfrage", warten_s=1.0)
 

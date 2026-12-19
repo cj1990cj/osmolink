@@ -133,6 +133,25 @@ class TestPaketSammler(unittest.TestCase):
         fertig = s.fuettern(b"\x55\x01\x02" + DOKU_MODUS + DOKU_GPS)
         self.assertEqual(fertig, [DOKU_MODUS, DOKU_GPS])
 
+    def test_fremdes_55_paket_mit_aa_darin(self):
+        # Echtes 0x55-Paket der Osmo 360 II (Log 19.12.2026), 47 Bytes. Zum Test
+        # wurde ein Byte durch 0xAA ersetzt, wie es im Log auch vorkam.
+        fremd = bytearray.fromhex(
+            "55 2F 04 63 05 25 28 17 00 0D 02 00 86 10 00 00 F3 FC FF FF 66 08 00 00"
+            "00 00 00 00 54 01 00 58 00 00 00 00 00 00 20 00 00 00 00 00 01 ED 18")
+        self.assertEqual(len(fremd), 47)
+        fremd[16] = 0xAA
+        s = dji.PaketSammler()
+        strom = bytes(fremd) + DOKU_MODUS + bytes(fremd) + DOKU_GPS
+        fertig = []
+        for i in range(0, len(strom), 20):      # in 20-Byte-Stücken wie bei Garmin
+            fertig += s.fuettern(strom[i:i + 20])
+        self.assertEqual(fertig, [DOKU_MODUS, DOKU_GPS])
+
+    def test_falsches_aa_wird_uebersprungen(self):
+        s = dji.PaketSammler()
+        self.assertEqual(s.fuettern(bytes.fromhex("AAF8FFFF6608") + DOKU_MODUS), [DOKU_MODUS])
+
 
 if __name__ == "__main__":
     unittest.main()

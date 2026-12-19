@@ -338,3 +338,44 @@ Mimo kann daraus Trittfrequenz und Leistung als Anzeigen darstellen
 | 5 | Nimmt die Kamera Pakete in 20-Byte-Stücken an? | PC-Skript Menü 8, dann alles wiederholen |
 | 6 | Stimmt die Zeit im Video (+8 Stunden)? | Aufnahme mit GPS, Zeit in Mimo prüfen |
 | 7 | Gibt es nicht dokumentierte Befehle für Herzfrequenz usw.? | Nur mit Mitschnitt der Mimo-App klärbar (später, falls gewünscht) |
+
+---
+
+## Testergebnis Osmo 360 II (19.12.2026)
+
+Test mit `tools/auto_test.py` am PC (Windows, bleak). Log: `mitschnitte/osmo_test_20261219_115741.log`
+(nur lokal). Die Zeilen unten sind Beobachtungen aus diesem einen Test.
+
+| Punkt | Ergebnis |
+|---|---|
+| Protokoll | Die Osmo 360 II versteht das DJI-R-SDK-Protokoll. |
+| Version (Befehl `0x0000`) | «OSMO360II SDK-v0.104-00.00.01.07» |
+| Werbe-Paket | Name «OSMO360». Hersteller-Daten `0x08AA`, an Stelle 2 steht `0xFA` (wie in der Doku). |
+| device_id | Die Kamera meldet `0x0000FF33`. Das ist in der DJI-Liste die Osmo Action 4, **nicht** `0xFF66`. Die Kennung taugt also nicht, um das Modell sicher zu erkennen. |
+| Erste Kopplung | Geht **nur mit `verify_mode = 1`**: Kamera zeigt den Code, Nutzer bestätigt. Mit `verify_mode = 0` (wie die DJI-Demo) lehnte sie nach ca. 20 s ab (`verify_data = 1`), ohne einen Code zu zeigen. |
+| Wieder verbinden | Nach der ersten Kopplung nimmt die Kamera auch mit `verify_mode = 1` nach ca. 3 s an, ohne Code. |
+| Wartezeit | Ohne Bestätigung lehnt die Kamera nach ca. 20–23 s selbst ab. |
+| 20-Byte-Stücke | Funktionieren vollständig: Anmeldung, Aufnahme Start/Stopp (Antwort «OK»), 60 GPS-Pakete. |
+| GPS-Takt | 1 Paket pro Sekunde reicht. In Mimo erscheint das Dashboard (Höhe, Tempo, Richtung, Distanz). |
+| Aufnahme `0x1D03` | Funktioniert mit `device_id = 0x33FF0000`. Die Antwort kommt 1,5–2,3 s nach dem Start-Befehl und ist kürzer als in der Doku: nur 1 Byte (`00` = OK), ohne die 4 reservierten Bytes. |
+| Status-Abo `0x1D05` | Die Kamera antwortet darauf (Doku: keine Antwort) und meldet danach 2 Mal pro Sekunde den Status (`0x1D02`, Paket 56 Bytes) sowie `0x1D06` mit dem Modus-Namen («PANO VIDEO»). |
+| Abfrage der Kamera | Direkt nach der Anmeldung fragt die Kamera **uns** nach der Version (`0x0000`, Antwort Pflicht). Wir haben nicht geantwortet, es ging trotzdem. |
+| Fremdpakete | Die Kamera schickt ca. 1 Mal pro Sekunde ein Paket, das mit `0x55` beginnt (47 Bytes), schon vor der Anmeldung. Laut `Q&A.md:106` ignorieren. |
+| Herzfrequenz usw. | Weiterhin nur über den Garmin-Connect-Import in Mimo. |
+
+**Korrektur zu «keine Antwort auf Aufnahme stoppen» (Durchgang A):** Die Antwort der Kamera
+kam an (im Log als «RX roh» um 11:59:04.170 sichtbar, `ret_code` 0). Unser Skript hat sie
+verloren: Ein `0x55`-Paket enthielt zufällig ein Byte `0xAA`, und der Paket-Sammler hielt das
+für einen Paketanfang. Die Trennung danach machte das Skript selbst (Ende des Durchgangs).
+Behoben: Der Sammler prüft jetzt zuerst die CRC-16 des Kopfs (`tools/dji_protocol.py`,
+mit Test). Dasselbe muss die Garmin-App tun.
+
+**Folgen für die Garmin-App**
+- Immer `verify_mode = 1` senden. Das deckt beide Fälle ab (neu und schon gekoppelt).
+  **Annahme:** Die Kamera erkennt uns an `device_id` + `mac_addr` der Anfrage wieder.
+  Die App muss darum immer dieselben Werte senden.
+- Beim Empfang `0x55`-Pakete überspringen und den Kopf per CRC-16 prüfen.
+- Antworten können kürzer sein als in der Doku. Nur das erste Byte (`ret_code`) auswerten.
+
+**Erledigte offene Fragen:** Nr. 1 bis 5 aus der Tabelle oben sind mit «ja» beantwortet
+(Nr. 2: `0xFF33`). Offen bleiben Nr. 6 (Zeit im Video) und Nr. 7 (nicht dokumentierte Befehle).

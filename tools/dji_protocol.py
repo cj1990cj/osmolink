@@ -41,8 +41,12 @@ CMD_STATUS_NEU = (0x1D, 0x06)     # Kamera meldet Modus-Name (neue Kameras)
 
 # Gerätekennungen der Kameras (protocol_data_segment.md Zeile 7-13).
 # Die Osmo 360 II steht NICHT in der DJI-Liste.
+# ACHTUNG (Test 19.12.2026): Die Osmo 360 II meldet beim Handshake
+# device_id 0x0000FF33, also dieselbe Kennung wie die Osmo Action 4.
+# Die Kennung allein sagt darum nicht sicher, welches Modell es ist.
+# Zuverlässiger ist die Versions-Abfrage (0x0000): «OSMO360II ...».
 KAMERA_MODELLE = {
-    0xFF33: "Osmo Action 4",
+    0xFF33: "Osmo Action 4 (auch Osmo 360 II meldet 0xFF33)",
     0xFF44: "Osmo Action 5 Pro",
     0xFF55: "Osmo Action 6",
     0xFF66: "Osmo 360",
@@ -176,11 +180,15 @@ class PaketSammler:
     """
     Setzt Pakete aus Bluetooth-Meldungen zusammen.
 
-    Annahme (nicht in der DJI-Doku): Ein Paket kann über mehrere
-    Bluetooth-Meldungen verteilt ankommen, wenn die Verbindung nur kleine
-    Meldungen erlaubt. Der Sammler puffert darum die Bytes und gibt nur
-    vollständige Pakete zurück. Bytes, die nicht mit 0xAA beginnen, werden
-    verworfen (Q&A.md Zeile 23: nur Pakete mit 0xAA beachten).
+    Ein Paket kann über mehrere Bluetooth-Meldungen verteilt ankommen. Der
+    Sammler puffert darum die Bytes und gibt nur vollständige Pakete zurück.
+
+    Die Kamera schickt neben den 0xAA-Paketen auch Pakete, die mit 0x55
+    beginnen (Q&A.md Zeile 106: ignorieren). Im Test vom 19.12.2026 kam bei
+    der Osmo 360 II etwa eines pro Sekunde (47 Bytes), und sie enthielten
+    manchmal mittendrin ein Byte 0xAA. Darum gilt ein 0xAA erst dann als
+    Paketanfang, wenn die CRC-16 über den Kopf (12 Bytes) stimmt. Sonst wird
+    ein Byte übersprungen und neu gesucht.
     """
 
     def __init__(self):
@@ -190,24 +198,21 @@ class PaketSammler:
         """Nimmt neue Bytes entgegen und gibt eine Liste fertiger Pakete zurück."""
         self._puffer += daten
         fertig = []
-        while True:
-            # Alles vor dem ersten 0xAA wegwerfen
-            start = self._puffer.find(SOF)
-            if start < 0:
-                self._puffer.clear()
-                break
-            del self._puffer[:start]
-            if len(self._puffer) < 3:
-                break
-            laenge = (self._puffer[1] | (self._puffer[2] << 8)) & 0x03FF
-            if laenge < MIN_LAENGE:
-                # Kein gültiger Paketanfang – ein Byte überspringen
-                del self._puffer[0]
+        p = self._puffer
+        while p:
+            if p[0] != SOF:
+                del p[0]                     # kein Paketanfang
                 continue
-            if len(self._puffer) < laenge:
-                break
-            fertig.append(bytes(self._puffer[:laenge]))
-            del self._puffer[:laenge]
+            if len(p) < KOPF_LAENGE:
+                break                        # Kopf noch nicht vollständig
+            laenge = (p[1] | (p[2] << 8)) & 0x03FF
+            if laenge < MIN_LAENGE or crc16(bytes(p[:10])) != (p[10] | (p[11] << 8)):
+                del p[0]                     # zufälliges 0xAA, kein echter Kopf
+                continue
+            if len(p) < laenge:
+                break                        # Rest des Pakets fehlt noch
+            fertig.append(bytes(p[:laenge]))
+            del p[:laenge]
         return fertig
 
 
