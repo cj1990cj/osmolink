@@ -1,7 +1,7 @@
 # Protokoll-Zusammenfassung (DJI R SDK)
 
-Stand: 19.12.2026. Noch **nichts an der Kamera getestet** – alles hier stammt
-aus der DJI-Doku und dem DJI-Code.
+Stand: 19.12.2026. Die Abschnitte 1 bis 7 stammen aus der DJI-Doku und dem DJI-Code.
+Was an der echten Kamera getestet ist, steht ganz unten unter «Testergebnis Osmo 360 II».
 
 **Quelle:** https://github.com/dji-sdk/Osmo-GPS-Controller-Demo
 (Stand vom 17.11.2025, Commit `92fe23e`). Dateiangaben wie
@@ -362,6 +362,7 @@ Test mit `tools/auto_test.py` am PC (Windows, bleak). Log: `mitschnitte/osmo_tes
 | Abfrage der Kamera | Direkt nach der Anmeldung fragt die Kamera **uns** nach der Version (`0x0000`, Antwort Pflicht). Wir haben nicht geantwortet, es ging trotzdem. |
 | Fremdpakete | Die Kamera schickt ca. 1 Mal pro Sekunde ein Paket, das mit `0x55` beginnt (47 Bytes), schon vor der Anmeldung. Laut `Q&A.md:106` ignorieren. |
 | Herzfrequenz usw. | Weiterhin nur über den Garmin-Connect-Import in Mimo. |
+| Zeit (+8 Stunden) | Das PC-Skript sendete die Stunde als **UTC + 8**, so wie der DJI-Code (Log: um 11:58:02 Lokalzeit = 10:58:02 UTC stand im Paket `185802`). Mimo zeigte die Uhrzeit korrekt als Lokalzeit an (11:59:39, Beobachtung des Nutzers). Die Regel «UTC + 8 senden» stimmt also für die 360 II. **Einschränkung:** Nur ein Test, im Winter (Schweiz = UTC + 1). Nicht geprüft: ein Test über Mitternacht (Stunde über 23) und ob Mimo die Zeit aus dem GPS-Paket oder aus der Uhr der Kamera nimmt. |
 
 **Korrektur zu «keine Antwort auf Aufnahme stoppen» (Durchgang A):** Die Antwort der Kamera
 kam an (im Log als «RX roh» um 11:59:04.170 sichtbar, `ret_code` 0). Unser Skript hat sie
@@ -379,4 +380,6 @@ mit Test). Dasselbe muss die Garmin-App tun.
 - Antworten können kürzer sein als in der Doku. Nur das erste Byte (`ret_code`) auswerten.
 
 **Erledigte offene Fragen:** Nr. 1 bis 5 aus der Tabelle oben sind mit «ja» beantwortet
-(Nr. 2: `0xFF33`). Offen bleiben Nr. 6 (Zeit im Video) und Nr. 7 (nicht dokumentierte Befehle).
+(Nr. 2: `0xFF33`). Nr. 6 (Zeit im Video) ist für die 360 II wohl erledigt: «UTC + 8» senden,
+Mimo zeigt die Lokalzeit richtig (siehe Zeile «Zeit» oben). Offen bleibt Nr. 7 (nicht
+dokumentierte Befehle).
