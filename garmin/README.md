@@ -253,7 +253,7 @@ Aktivität sind **nicht** mit Kamera und Uhr geprüft.
 **Beobachtung:** GPS auf der Uhr bereit, Aufnahme lief, im Dashboard keine Daten.
 Mit «Datenimport → Garmin Connect» erschienen die Daten.
 
-**Log (Build `fa57b11`):** Über 4 Minuten stand alle 30 s
+**Log (Build `0ba7c0c`):** Über 4 Minuten stand alle 30 s
 `GPS gueltig=nein guete=4 gesendet=0 Kamera=verbunden`. Die Uhr hatte also guten
 GPS-Empfang, hat aber **kein einziges GPS-Paket** gesendet.
 
@@ -294,7 +294,7 @@ Simulator lieferte ohne abgespielte Fahrt keine Position.
 
 ### Edge 1050, erster Test: «Fehler: Verbindung» (19.12.2026)
 
-**Log (Build `efec981`):**
+**Log (Build `d9bbd69`):**
 - Die Kamera wird jedes Mal gefunden (Grund «Hersteller», Signal −34 bis −94).
 - 7 Versuche: `Verbinde (pairDevice), Geraet da`, danach kommt **kein**
   Verbindungs-Rückruf. Nach 20 s bricht das Feld ab («Fehler: Verbindung»).
@@ -319,7 +319,7 @@ Weg …» oder «Kein Verbindungs-Rueckruf nach … s mit Weg …, isConnected �
 **Gerät:** Edge 1050, Teilenummer 006-B4440-00, `SoftwareVersion` 3322 (aus
 `GarminDevice.xml`; **Annahme:** entspricht Firmware 33.22).
 
-**Log (Build `9ec9ea6`, nach Neustart von Edge und Kamera):**
+**Log (Build `ac456d2`, nach Neustart von Edge und Kamera):**
 - Weg A: kein Rückruf nach 20 s, `isConnected nein`.
 - Weg B: kein Rückruf nach 60 s, `isConnected nein`.
 - Weg C wurde nicht mehr probiert (Aktivität nach ca. 2 Minuten beendet).
@@ -359,7 +359,7 @@ Neustart (Tests 4 und 5), davor nicht. Warum, ist **nicht bekannt**.
 
 ### Edge 1050, dritter Test: alle vier Wege ohne Erfolg (19.12.2026)
 
-**Log (Build `1abf057`, `SoftwareVersion` weiterhin 3322):**
+**Log (Build `db8100b`, `SoftwareVersion` weiterhin 3322):**
 
 | Weg | Wartezeit | Ergebnis |
 |---|---|---|
@@ -383,7 +383,7 @@ nicht bekannt.
 ### Edge 1050, vierter Test: ohne «OsmoTrack REC», nach Neustart (19.12.2026)
 
 Vorher hat der Nutzer die App «OsmoTrack REC» vom Edge gelöscht und den Edge neu
-gestartet. Build `1abf057`, `SoftwareVersion` 3322.
+gestartet. Build `db8100b`, `SoftwareVersion` 3322.
 
 **Log:**
 - Zwei kurze Läufe (41–96 s nach dem Einschalten): Scan lief, in 30 s 214 Ergebnisse
