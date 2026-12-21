@@ -36,7 +36,19 @@ developer_key*
 *.key
 *.p12
 *.pfx
+*.jks
+*.keystore
+id_rsa*
+id_ed25519*
 .env
+.env.*
+secrets.*
+
+# Logs vom Gerät (können Positionen und Geräteadressen enthalten)
+OSMOLINK*.TXT
+osmolink*.txt
+CIQ_LOG*
+/logs/
 
 # Build-Ordner und Build-Dateien (Connect IQ)
 bin/
@@ -61,7 +73,7 @@ desktop.ini
 .DS_Store
 
 # Lokale Claude-Einstellungen
-.claude/settings.local.json
+.claude/
 
 # Lokale Kopien fremder Referenz-Projekte (DJI-Demo usw.)
 /referenz/
