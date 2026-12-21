@@ -284,7 +284,7 @@ Simulator lieferte ohne abgespielte Fahrt keine Position.
 
 ### Edge 1050: erste Installation (19.12.2026)
 
-- Stand `efec981` für `edge1050` gebaut, 8 Tests im Simulator (Gerät edge1050) bestanden.
+- Stand `d9bbd69` für `edge1050` gebaut, 8 Tests im Simulator (Gerät edge1050) bestanden.
 - `OSMOLINK.PRG` per USB (MTP) nach `Garmin\Apps` kopiert, zurückgelesen und mit dem
   Bau verglichen (gleiche Prüfsumme).
 - Leere `OSMOLINK.TXT` in `Garmin\Apps\LOGS` angelegt (0 Bytes).
