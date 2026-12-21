@@ -319,7 +319,7 @@ Weg …» oder «Kein Verbindungs-Rueckruf nach … s mit Weg …, isConnected �
 **Gerät:** Edge 1050, Teilenummer 006-B4440-00, `SoftwareVersion` 3322 (aus
 `GarminDevice.xml`; **Annahme:** entspricht Firmware 33.22).
 
-**Log (Build `ac456d2`, nach Neustart von Edge und Kamera):**
+**Log (Build `f7d6f90`, nach Neustart von Edge und Kamera):**
 - Weg A: kein Rückruf nach 20 s, `isConnected nein`.
 - Weg B: kein Rückruf nach 60 s, `isConnected nein`.
 - Weg C wurde nicht mehr probiert (Aktivität nach ca. 2 Minuten beendet).
@@ -359,7 +359,7 @@ Neustart (Tests 4 und 5), davor nicht. Warum, ist **nicht bekannt**.
 
 ### Edge 1050, dritter Test: alle vier Wege ohne Erfolg (19.12.2026)
 
-**Log (Build `db8100b`, `SoftwareVersion` weiterhin 3322):**
+**Log (Build `d703351`, `SoftwareVersion` weiterhin 3322):**
 
 | Weg | Wartezeit | Ergebnis |
 |---|---|---|
@@ -383,7 +383,7 @@ nicht bekannt.
 ### Edge 1050, vierter Test: ohne «OsmoTrack REC», nach Neustart (19.12.2026)
 
 Vorher hat der Nutzer die App «OsmoTrack REC» vom Edge gelöscht und den Edge neu
-gestartet. Build `db8100b`, `SoftwareVersion` 3322.
+gestartet. Build `d703351`, `SoftwareVersion` 3322.
 
 **Log:**
 - Zwei kurze Läufe (41–96 s nach dem Einschalten): Scan lief, in 30 s 214 Ergebnisse
